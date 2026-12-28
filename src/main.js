@@ -510,6 +510,22 @@ function openMission(mission) {
   voiceResponseRequested = false;
   if (accessibilityPrefs.narration) speakText(getCurrentDialogText(), true);
 }
+function choiceCoaching(choice) {
+  const effects = choice.effects?.skills || {};
+  const entries = Object.entries(effects).sort((a, b) => b[1] - a[1]);
+  const strongest = entries[0];
+  const practice = {
+    "Self-Awareness": "Before you act, name the emotion you notice and separate what you know from what you are assuming.",
+    "Self-Regulation": "Pause for one breath, then choose a response that serves the situation rather than the first impulse.",
+    "Empathy": "Ask one open question and reflect the other person's concern before offering a solution.",
+    "Relationship Management": "Describe the impact without blame, then agree on one clear next step together.",
+    "Emotional Resilience": "Treat feedback as information, ask for a concrete example, and choose one behaviour to practise."
+  };
+  const focus = strongest?.[0] || "Self-Awareness";
+  const impact = strongest?.[1] || 0;
+  const signal = impact > 0 ? "This response practises " + focus.toLowerCase() + "." : impact < 0 ? "This is a chance to practise " + focus.toLowerCase() + " in your next response." : "Notice the impact this response has on trust, clarity, and the next conversation.";
+  return { focus, signal, practice: practice[focus] || practice["Self-Awareness"] };
+}
 function chooseOption(choice, index) {
   if (chosen) return;
   chosen = true;
@@ -533,6 +549,16 @@ function chooseOption(choice, index) {
     if (i === index) button.style.borderColor = "#e27663";
     button.style.opacity = i === index ? "1" : ".47";
   });
+  let coaching = $("choiceCoaching");
+  if (!coaching) {
+    coaching = document.createElement("div");
+    coaching.id = "choiceCoaching";
+    coaching.className = "choice-coaching";
+    coaching.setAttribute("aria-live", "polite");
+    feedbackPanel.appendChild(coaching);
+  }
+  const lesson = choiceCoaching(choice);
+  coaching.innerHTML = '<p class="coaching-label">DAY 1 LEARNING MOMENT</p><p><strong>What to notice:</strong> ' + escapeHtml(lesson.signal) + '</p><p><strong>Try this in real life:</strong> ' + escapeHtml(lesson.practice) + '</p>';
   feedbackPanel.classList.remove("hidden");
   continueButton.classList.remove("hidden");
   $("dialogHint").textContent = "YOUR CHOICE HAS BEEN RECORDED";
@@ -620,7 +646,7 @@ function showReflection() {
 function downloadReflection() {
   const r = buildReflection();
   const report = [
-    "CITY OF CHOICES — END-OF-DAY REFLECTION",
+    "CITY OF CHOICES — DAY 1 EMOTIONAL INTELLIGENCE REFLECTION",
     "========================================",
     `Experience points: ${state.xp}`,
     "",
@@ -632,7 +658,7 @@ function downloadReflection() {
     "",
     `Strongest skill: ${r.strong}`,
     `Growth edge: ${r.growth}`,
-    `Tomorrow's action: ${r.recommendation}`,
+    `Day 1 practice action: ${r.recommendation}`,
     "",
     "Your code shows what you can build. Your behaviour shows who you are becoming."
   ].join("\n");
@@ -647,7 +673,7 @@ if (playerCard) {
   playerCard.setAttribute("role", "button");
   playerCard.setAttribute("tabindex", "0");
   playerCard.setAttribute("aria-label", "View player dossier details");
-  const openDossier = () => showDashboardDetail("PLAYER DOSSIER", "Your professional journey", `You have earned ${state.xp} XP and completed ${Math.min(state.missionIndex, 5)} of 5 workplace missions. Your skill scores update as you make decisions. Use the skill list to explore practical ways to build each capability.`);
+  const openDossier = () => showDashboardDetail("DAY 1 · PLAYER DOSSIER", "Your professional journey", `You have earned ${state.xp} XP and completed ${Math.min(state.missionIndex, 5)} of 5 workplace missions. Your skill scores update as you make decisions. Use the skill list to explore practical ways to build each capability.`);
   playerCard.addEventListener("click", openDossier);
   playerCard.addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openDossier(); } });
 }
