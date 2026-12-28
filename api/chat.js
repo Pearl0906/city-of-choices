@@ -38,48 +38,74 @@ export default async function handler(req, res) {
     "Reply as the character only."
   ].join("\n\n");
 
-  // Bound the upstream request so the UI cannot wait forever.
+  // Gemini may return 503 when a model's serving capacity is temporarily saturated.
+  // Try a second current model for transient capacity/rate-limit errors.
+  const models = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 18000);
+
   try {
-    const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-      signal: controller.signal,
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: { maxOutputTokens: 300, temperature: 0.7 }
-      })
-    });
-    const result = await upstream.json().catch(() => ({}));
-    if (!upstream.ok) {
-      const upstreamMessage = String(result?.error?.message || "");
-      console.error("Gemini API error", JSON.stringify({ status: upstream.status, message: upstreamMessage.slice(0, 300) }));
-      if (upstream.status === 400) {
-        return res.status(502).json({ error: "Gemini rejected the request. Check the model name and request format." });
+    let lastStatus = 502;
+    let lastMessage = "";
+
+    for (let index = 0; index < models.length; index += 1) {
+      const model = models[index];
+      let upstream;
+      try {
+        upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+          signal: controller.signal,
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: prompt }] }],
+            generationConfig: { maxOutputTokens: 300, temperature: 0.7 }
+          })
+        });
+      } catch (error) {
+        if (error?.name === "AbortError") throw error;
+        console.error("Gemini connection failed", JSON.stringify({ model, message: String(error?.message || error).slice(0, 200) }));
+        return res.status(502).json({ error: "Could not connect to Gemini. Please try again." });
       }
-      if (upstream.status === 401 || upstream.status === 403) {
-        return res.status(502).json({ error: "Gemini rejected the API key or its permissions. Check GEMINI_API_KEY in Vercel and confirm Gemini API access is enabled." });
+
+      const result = await upstream.json().catch(() => ({}));
+      if (upstream.ok) {
+        const reply = (result?.candidates?.[0]?.content?.parts || [])
+          .filter((part) => typeof part.text === "string")
+          .map((part) => part.text)
+          .join("\n").trim();
+        if (!reply) return res.status(502).json({ error: "Gemini returned an empty response. Please try again." });
+        console.info("Gemini response succeeded", JSON.stringify({ model }));
+        return res.status(200).json({ reply: reply.slice(0, 1800) });
       }
-      if (upstream.status === 404) {
-        return res.status(502).json({ error: "Gemini model is unavailable for this API key. Check model access in Google AI Studio." });
+
+      lastStatus = upstream.status;
+      lastMessage = String(result?.error?.message || "");
+      console.error("Gemini API error", JSON.stringify({ model, status: lastStatus, message: lastMessage.slice(0, 300) }));
+
+      // Only retry on transient capacity/rate-limit/server errors. Do not mask key or request errors.
+      if (![429, 500, 502, 503, 504].includes(lastStatus)) break;
+      if (index < models.length - 1) {
+        console.warn("Trying Gemini fallback model", JSON.stringify({ from: model, to: models[index + 1], status: lastStatus }));
+        continue;
       }
-      if (upstream.status === 503) {
-        return res.status(503).json({ error: "Gemini is temporarily unavailable. Please try again shortly." });
-      }
-      if (upstream.status === 429) {
-        return res.status(429).json({ error: "Gemini's current quota or rate limit has been reached. Try again later." });
-      }
-      return res.status(502).json({ error: "Gemini could not answer this request. Check the API key, model access, and Vercel logs." });
     }
 
-    const reply = (result?.candidates?.[0]?.content?.parts || [])
-      .filter((part) => typeof part.text === "string")
-      .map((part) => part.text)
-      .join("\n").trim();
-
-    if (!reply) return res.status(502).json({ error: "Gemini returned an empty response. Please try again." });
-    return res.status(200).json({ reply: reply.slice(0, 1800) });
+    if (lastStatus === 400) {
+      return res.status(502).json({ error: "Gemini rejected the request. Check the model name and request format." });
+    }
+    if (lastStatus === 401 || lastStatus === 403) {
+      return res.status(502).json({ error: "Gemini rejected the API key or its permissions. Check GEMINI_API_KEY in Vercel and confirm Gemini API access is enabled." });
+    }
+    if (lastStatus === 404) {
+      return res.status(502).json({ error: "Gemini model is unavailable for this API key. Check model access in Google AI Studio." });
+    }
+    if (lastStatus === 429) {
+      return res.status(429).json({ error: "Gemini's available quota or rate limit is exhausted for the configured models. Please try again later." });
+    }
+    if (lastStatus === 503 || lastStatus === 504) {
+      return res.status(503).json({ error: "Gemini is temporarily overloaded on both available models. Please try again shortly." });
+    }
+    return res.status(502).json({ error: "Gemini could not answer this request. Check the API key, model access, and Vercel logs." });
   } catch (error) {
     if (error?.name === "AbortError") {
       console.error("Gemini request timed out after 18 seconds");
