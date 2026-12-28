@@ -38,9 +38,9 @@ export default async function handler(req, res) {
     "Reply as the character only."
   ].join("\n\n");
 
-  // Use the current Gemini model IDs recommended for new API projects and give each
+  // Prioritise the model confirmed successful in live preview logs, and give each
   // model its own timeout so a stalled primary request cannot block the fallback.
-  const models = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
+  const models = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
   let lastStatus = 502;
   let lastMessage = "";
 
