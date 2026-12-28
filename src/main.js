@@ -57,6 +57,70 @@ function speakText(text, force = false) {
   utterance.lang = document.documentElement.lang || "en";
   window.speechSynthesis.speak(utterance);
 }
+async function askCharacterAI(message) {
+  const status = $("voiceStatus");
+  const replyBox = $("aiCharacterReply");
+  if (status) status.textContent = "The character is thinking…";
+  if (replyBox) { replyBox.classList.remove("hidden"); replyBox.textContent = "Thinking…"; }
+  try {
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        message,
+        character: $("npcName")?.textContent || "Workplace colleague",
+        role: $("npcRole")?.textContent || "Colleague",
+        scenario: $("dialogStory")?.textContent || "",
+        mission: $("dialogTitle")?.textContent || "Emotional intelligence practice",
+        choices: [...($("choiceList")?.querySelectorAll(".choice-button") || [])].map((button, index) => ({
+          option: String.fromCharCode(65 + index),
+          label: button.querySelector("b")?.textContent || button.innerText
+        }))
+      })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "AI service is not configured yet.");
+    if (replyBox) replyBox.textContent = data.reply || "I’m listening. What would you like to try next?";
+    if (status) status.textContent = "Character response ready. You can keep talking or choose a response below.";
+    if (accessibilityPrefs.narration || voiceResponseRequested) speakText(data.reply || "", true);
+  } catch (error) {
+    if (replyBox) replyBox.textContent = "AI character chat is not connected yet. Set GEMINI_API_KEY in your deployment environment and run this app with Vercel to enable it.";
+    if (status) status.textContent = error.message || "Could not reach the AI service.";
+  }
+}
+function startCharacterConversation() {
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const status = $("voiceStatus");
+  if (!Recognition) {
+    if (status) status.textContent = "Voice input is not supported in this browser. Type your response below instead.";
+    $("characterMessage")?.focus();
+    return;
+  }
+  stopVoiceInput();
+  speechRecognition = new Recognition();
+  speechRecognition.lang = "en-ZA";
+  speechRecognition.interimResults = false;
+  speechRecognition.maxAlternatives = 1;
+  speechRecognition.onstart = () => {
+    $("talkToCharacterButton")?.classList.add("is-listening");
+    if (status) status.textContent = "Listening… speak naturally to the character.";
+  };
+  speechRecognition.onresult = (event) => {
+    const transcript = event.results?.[0]?.[0]?.transcript?.trim();
+    if (!transcript) return;
+    $("characterMessage").value = transcript;
+    voiceResponseRequested = true;
+    askCharacterAI(transcript);
+  };
+  speechRecognition.onerror = (event) => {
+    if (status) status.textContent = event.error === "not-allowed"
+      ? "Microphone permission was denied. Allow microphone access or type your response."
+      : "Voice input stopped (" + event.error + "). Try again or type your response.";
+  };
+  speechRecognition.onend = () => $("talkToCharacterButton")?.classList.remove("is-listening");
+  try { speechRecognition.start(); }
+  catch { if (status) status.textContent = "The microphone could not start. Try again or type your response."; }
+}
 function getCurrentDialogText() {
   const story = $("dialogStory")?.textContent || "";
   const choices = [...($("choiceList")?.querySelectorAll(".choice-button") || [])]
@@ -81,7 +145,6 @@ function stopAllSpeech() {
   stopVoiceInput();
   if ("speechSynthesis" in window) {
     window.speechSynthesis.cancel();
-    window.speechSynthesis.pause();
   }
   voiceResponseRequested = false;
 }
@@ -290,6 +353,9 @@ function openMission(mission) {
   });
   overlay.classList.remove("hidden");
   $("voiceStatus").textContent = "";
+  $("aiCharacterReply")?.classList.add("hidden");
+  if ($("aiCharacterReply")) $("aiCharacterReply").textContent = "";
+  if ($("characterMessage")) $("characterMessage").value = "";
   voiceResponseRequested = false;
   if (accessibilityPrefs.narration) speakText(getCurrentDialogText(), true);
 }
@@ -467,6 +533,23 @@ $("closeAccessibility").addEventListener("click", () => {
 }));
 $("readDialogButton").addEventListener("click", () => speakText(getCurrentDialogText(), true));
 $("speakChoiceButton").addEventListener("click", startVoiceChoice);
+$("talkToCharacterButton").addEventListener("click", startCharacterConversation);
+$("sendCharacterMessage").addEventListener("click", () => {
+  const message = $("characterMessage")?.value?.trim();
+  if (!message) {
+    $("voiceStatus").textContent = "Type a message first, or use Talk naturally.";
+    $("characterMessage")?.focus();
+    return;
+  }
+  voiceResponseRequested = true;
+  askCharacterAI(message);
+});
+$("characterMessage").addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    $("sendCharacterMessage").click();
+  }
+});
 document.addEventListener("click", (event) => {
   if (event.target.closest("#stageReadAloud")) {
     const area = $("stageContent");
