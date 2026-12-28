@@ -10,9 +10,9 @@ export const missions = [
   {
     id: "standup", time: "08:30 AM", daypart: "MORNING", sceneTitle: "A City Waking Up",
     title: "The Monday Morning Crunch", location: "Northstar Studio · Team Floor",
-    objective: "Find Maya and plan the sprint", spawn: { x: 180, y: 245 }, done: false,
+    objective: "Notice pressure and plan a grounded response", spawn: { x: 180, y: 245 }, done: false,
     npc: { name: "Maya Chen", role: "Team Lead · Calm, direct, dependable", initial: "M" },
-    getStory: () => "Maya catches you as you arrive at Northstar Studio. A client presentation is due at 2 PM, the dashboard has missing data, and two teammates need your help. “I don't expect miracles,” she says, “but I do need a plan we can trust. What should we do first?”",
+    getStory: () => "Maya catches you as you arrive at Northstar Studio. A client presentation is due at 2 PM, the dashboard has missing data, and two teammates need your help. You notice your shoulders tightening as the pressure hits. Maya asks, “Before we plan, take a moment: what are you feeling, what needs your attention, and how can we respond without passing the stress on to the team?”",
     choices: [
       { label: "Map the deadlines, agree priorities, and assign owners together.", preview: "Make the work visible and invite the team into the plan.", xp: 25, consequence: "The team leaves with shared priorities and clear owners. You protected time for the critical work while making it easier for people to ask for help.", log: "You aligned priorities and shared ownership.", effects: { skills: { "Self-Regulation": 12, Empathy: 8, Relationship Management: 5, "Emotional Resilience": 4 }, relationships: { maya: 2, thabo: 1 }, flags: { plannedDay: true } } },
       { label: "Take the hardest task yourself so everything stays under control.", preview: "Move fast, but risk becoming the bottleneck.", xp: 15, consequence: "You made quick progress, but the team has little visibility and too much depends on you. Delegating a clear piece of work could have created capacity.", log: "You took ownership, but kept too much work.", effects: { skills: { "Self-Regulation": 3, Empathy: -7, Relationship Management: -2, "Emotional Resilience": 2 }, relationships: { maya: 1 }, flags: { overloaded: true } } },
@@ -23,7 +23,7 @@ export const missions = [
   {
     id: "incident", time: "10:15 AM", daypart: "LATE MORNING", sceneTitle: "When the Plan Breaks",
     title: "The Missing Numbers", location: "Data Lab · Operations Floor",
-    objective: "Help Thabo fix the dashboard", spawn: { x: 450, y: 160 }, done: false,
+    objective: "Regulate your reaction and respond without blame", spawn: { x: 450, y: 160 }, done: false,
     npc: { name: "Thabo Mokoena", role: "Data Analyst · Brilliant, easily overwhelmed", initial: "T" },
     getStory: (state) => `Thabo is staring at a dashboard with yesterday's figures missing. “The source file changed its column names. If we don't fix this, the client will see blank charts.” ${state.flags.plannedDay ? "Because you agreed priorities earlier, there's a little room to investigate." : "Because the morning plan is still fuzzy, the deadline is getting uncomfortably close."} What is your next move?`,
     choices: [
@@ -36,7 +36,7 @@ export const missions = [
   {
     id: "handoff", time: "11:45 AM", daypart: "MIDDAY", sceneTitle: "Different People, One Deadline",
     title: "The Handoff Standoff", location: "Project Room · Northstar Studio",
-    objective: "Resolve the team's disagreement", spawn: { x: 650, y: 320 }, done: false,
+    objective: "Listen for the concerns beneath the disagreement", spawn: { x: 650, y: 320 }, done: false,
     npc: { name: "Lebo Dlamini", role: "Designer · Creative, protective of quality", initial: "L" },
     getStory: (state) => `Lebo and Thabo disagree about the client slides. Lebo wants time to improve the visuals; Thabo wants the data checked before anything is polished. ${state.flags.blamedThabo ? "Thabo is quieter than usual after your earlier exchange." : "Both are capable, but neither feels heard."} Maya needs one joined-up presentation by 2 PM. How do you bring them together?`,
     choices: [
@@ -49,7 +49,7 @@ export const missions = [
   {
     id: "client", time: "02:00 PM", daypart: "AFTERNOON", sceneTitle: "The Client Is Waiting",
     title: "A Difficult Conversation", location: "Client Hub · Glass Meeting Suite",
-    objective: "Respond to Amara's concerns", spawn: { x: 760, y: 180 }, done: false,
+    objective: "Stay grounded while rebuilding trust", spawn: { x: 760, y: 180 }, done: false,
     npc: { name: "Amara Patel", role: "Client Operations Manager · Precise, under pressure", initial: "A" },
     getStory: (state) => `The client notices that one chart changed between the draft and final deck. Amara says, “I need to trust what I'm presenting to my director. Why should I believe these numbers?” ${state.flags.dataFixed ? "You have already worked through the source issue and can explain what was checked." : state.flags.unverifiedPatch ? "You know the chart was patched quickly, but you have not fully validated the source." : "You need to be honest about what is confirmed and what still needs checking."} How do you respond?`,
     choices: [
@@ -62,7 +62,7 @@ export const missions = [
   {
     id: "feedback", time: "04:30 PM", daypart: "LATE AFTERNOON", sceneTitle: "The Last Conversation",
     title: "Feedback That Stings", location: "Northstar Studio · Manager's Office",
-    objective: "Close the day with Maya", spawn: { x: 400, y: 420 }, done: false,
+    objective: "Receive feedback with curiosity and resilience", spawn: { x: 400, y: 420 }, done: false,
     npc: { name: "Maya Chen", role: "Team Lead · Wants you to succeed", initial: "M" },
     getStory: (state) => `Maya gives you a private debrief. “You worked hard today. I noticed ${state.relationships.thabo < 0 || state.relationships.lebo < 0 ? "a few moments where the team could have felt more included" : "some strong collaboration moments"}. I also want you to think about how you handled pressure and shifting priorities. What will you do differently next time?”`,
     choices: [
