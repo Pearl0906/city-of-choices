@@ -68,18 +68,19 @@ function getCurrentDialogText() {
 function stopVoiceInput() {
   if (speechRecognition) { try { speechRecognition.stop(); } catch { /* May already have stopped. */ } }
   $("speakChoiceButton")?.classList.remove("is-listening");
+  $("stageSpeakChoice")?.classList.remove("is-listening");
 }
 function chooseFromSpokenText(transcript) {
-  const spoken = transcript.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+  const spoken = transcript.toLowerCase().replace(/[^a-z0-9\\s]/g, " ").replace(/\\s+/g, " ").trim();
   const dialogOpen = $("dialogOverlay") && !$("dialogOverlay").classList.contains("hidden");
   let buttons = [...($("choiceList")?.querySelectorAll(".choice-button") || [])];
   if (!buttons.length) buttons = [...document.querySelectorAll("#stageContent .puzzle-option[data-answer]")];
   if (!buttons.length || (dialogOpen && chosen)) return false;
-  const letterMatch = spoken.match(/\b(?:option\s*)?([abcd])\b/);
+  const letterMatch = spoken.match(/\\b(?:option\\s*)?([abcd])\\b/);
   const numberWords = { one: 0, first: 0, two: 1, second: 1, three: 2, third: 2, four: 3, fourth: 3 };
   let index = letterMatch ? letterMatch[1].charCodeAt(0) - 97 : null;
   if (index === null) {
-    const numberMatch = spoken.match(/\b(one|first|two|second|three|third|four|fourth)\b/);
+    const numberMatch = spoken.match(/\\b(one|first|two|second|three|third|four|fourth)\\b/);
     if (numberMatch) index = numberWords[numberMatch[1]];
   }
   if (index === null) {
@@ -109,39 +110,42 @@ function chooseFromSpokenText(transcript) {
   return false;
 }
 function startVoiceChoice() {
+  const dialogOpen = $("dialogOverlay") && !$("dialogOverlay").classList.contains("hidden");
+  const status = dialogOpen ? $("voiceStatus") : $("stageVoiceStatus");
+  const button = dialogOpen ? $("speakChoiceButton") : $("stageSpeakChoice");
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!Recognition) {
-    $("voiceStatus").textContent = "Voice input is not supported in this browser. Please use the clickable choices.";
-    updateSpeechSupportNote($("voiceStatus").textContent);
+    if (status) status.textContent = "Voice input is not supported in this browser. Please use the clickable choices.";
+    updateSpeechSupportNote(status?.textContent || "Voice input is not supported in this browser.");
     return;
   }
-  const dialogOpen = $("dialogOverlay") && !$("dialogOverlay").classList.contains("hidden");
   const hasStageAnswers = document.querySelectorAll("#stageContent .puzzle-option[data-answer]").length > 0;
   if (!dialogOpen && !hasStageAnswers) {
-    const stageStatus = document.getElementById("stageVoiceStatus");
-    if (stageStatus) stageStatus.textContent = "Voice answers are currently supported in the workplace dialogue and Emotion Lab quiz. Use the on-screen controls for matching and Pingo.";
-    else $("voiceStatus").textContent = "Your response is already recorded. Select Continue to move on.";
+    if (status) status.textContent = "Voice answers are currently supported in the workplace dialogue and Emotion Lab quiz. Use the on-screen controls for matching and Pingo.";
     return;
   }
-  if (dialogOpen && chosen) { $("voiceStatus").textContent = "Your response is already recorded. Select Continue to move on."; return; }
+  if (dialogOpen && chosen) { if (status) status.textContent = "Your response is already recorded. Select Continue to move on."; return; }
   stopVoiceInput();
   speechRecognition = new Recognition();
   speechRecognition.lang = "en-ZA";
   speechRecognition.interimResults = false;
   speechRecognition.maxAlternatives = 1;
   speechRecognition.onstart = () => {
-    $("speakChoiceButton").classList.add("is-listening");
-    $("voiceStatus").textContent = "Listening… say “Option A”, “Option B”, “Option C”, or “Option D”.";
+    button?.classList.add("is-listening");
+    if (status) status.textContent = "Listening… say “Option A”, “Option B”, “Option C”, or “Option D”.";
   };
   speechRecognition.onresult = (event) => chooseFromSpokenText(event.results[0][0].transcript);
   speechRecognition.onerror = (event) => {
-    $("voiceStatus").textContent = event.error === "not-allowed"
+    if (status) status.textContent = event.error === "not-allowed"
       ? "Microphone permission was denied. Allow microphone access in browser settings, or use the on-screen choices."
       : "Voice input stopped (" + event.error + "). You can try again or use the on-screen choices.";
   };
-  speechRecognition.onend = () => $("speakChoiceButton")?.classList.remove("is-listening");
+  speechRecognition.onend = () => {
+    $("speakChoiceButton")?.classList.remove("is-listening");
+    $("stageSpeakChoice")?.classList.remove("is-listening");
+  };
   try { speechRecognition.start(); }
-  catch { $("voiceStatus").textContent = "The microphone could not start. Try again or use the on-screen choices."; }
+  catch { if (status) status.textContent = "The microphone could not start. Try again or use the on-screen choices."; }
 }
 function addLog(title, detail) {
   state.log.unshift({ title, detail });
