@@ -104,35 +104,73 @@ async function askCharacterAI(message) {
 function startCharacterConversation() {
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   const status = $("voiceStatus");
+  const input = $("characterMessage");
+  let receivedTranscript = false;
   if (!Recognition) {
-    if (status) status.textContent = "Voice input is not supported in this browser. Type your response below instead.";
-    $("characterMessage")?.focus();
+    if (status) status.textContent = "Voice input is not supported in this browser. In Chrome, allow microphone access for this site, or type your response below.";
+    input?.focus();
     return;
   }
   stopVoiceInput();
   speechRecognition = new Recognition();
   speechRecognition.lang = "en-ZA";
-  speechRecognition.interimResults = false;
+  speechRecognition.interimResults = true;
   speechRecognition.maxAlternatives = 1;
   speechRecognition.onstart = () => {
     $("talkToCharacterButton")?.classList.add("is-listening");
-    if (status) status.textContent = "Listening… speak naturally to the character.";
+    if (status) status.textContent = "Microphone ready — speak now. Your words will appear here before I send them to the character.";
+  };
+  speechRecognition.onspeechstart = () => {
+    if (status) status.textContent = "I can hear you…";
   };
   speechRecognition.onresult = (event) => {
-    const transcript = event.results?.[0]?.[0]?.transcript?.trim();
-    if (!transcript) return;
-    $("characterMessage").value = transcript;
-    voiceResponseRequested = true;
-    askCharacterAI(transcript);
+    let finalTranscript = "";
+    let interimTranscript = "";
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const result = event.results[i];
+      const transcript = result?.[0]?.transcript?.trim() || "";
+      if (result.isFinal) finalTranscript += transcript + " ";
+      else interimTranscript += transcript + " ";
+    }
+    const partial = (finalTranscript || interimTranscript).trim();
+    if (partial && input) input.value = partial;
+    if (finalTranscript.trim()) {
+      receivedTranscript = true;
+      const transcript = finalTranscript.trim();
+      voiceResponseRequested = true;
+      if (status) status.textContent = "I heard: “" + transcript + "”. Sending it to the character…";
+      stopVoiceInput();
+      askCharacterAI(transcript);
+    }
+  };
+  speechRecognition.onnomatch = () => {
+    if (status) status.textContent = "I couldn't make out those words. Please try speaking a little closer to the microphone, or type your message.";
   };
   speechRecognition.onerror = (event) => {
-    if (status) status.textContent = event.error === "not-allowed"
-      ? "Microphone permission was denied. Allow microphone access or type your response."
-      : "Voice input stopped (" + event.error + "). Try again or type your response.";
+    const messages = {
+      "not-allowed": "Microphone permission was denied. Click the site controls beside the address bar, allow Microphone, then reload the page.",
+      "service-not-allowed": "The browser blocked speech recognition. Allow microphone access and try again.",
+      "no-speech": "I didn't detect speech. Click Talk naturally and start speaking soon after it listens.",
+      "audio-capture": "No microphone was detected. Check that your microphone is connected and selected in Chrome.",
+      "network": "Browser speech recognition couldn't reach its speech service. Check your internet connection and try again.",
+      "aborted": "Voice listening was stopped. Click Talk naturally to try again."
+    };
+    if (status) status.textContent = messages[event.error] || "Voice input error (" + event.error + "). You can type your response instead.";
   };
-  speechRecognition.onend = () => $("talkToCharacterButton")?.classList.remove("is-listening");
+  speechRecognition.onend = () => {
+    $("talkToCharacterButton")?.classList.remove("is-listening");
+    if (!receivedTranscript && status && status.textContent.startsWith("Microphone ready")) {
+      status.textContent = "I didn't receive any words. Click Talk naturally, then speak clearly after the microphone starts listening.";
+    } else if (!receivedTranscript && status && status.textContent === "I can hear you…") {
+      status.textContent = "I heard some sound but couldn't turn it into words. Please try again or type your message.";
+    }
+    if (speechRecognition) speechRecognition = null;
+  };
   try { speechRecognition.start(); }
-  catch { if (status) status.textContent = "The microphone could not start. Try again or type your response."; }
+  catch {
+    speechRecognition = null;
+    if (status) status.textContent = "The microphone could not start. Check site microphone permissions and try again.";
+  }
 }
 function getCurrentDialogText() {
   const story = $("dialogStory")?.textContent || "";
