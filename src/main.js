@@ -64,10 +64,14 @@ async function askCharacterAI(message) {
   const replyBox = $("aiCharacterReply");
   if (status) status.textContent = "The character is thinking…";
   if (replyBox) { replyBox.classList.remove("hidden"); replyBox.textContent = "Thinking…"; }
+  let requestTimeout;
   try {
+    const controller = new AbortController();
+    requestTimeout = setTimeout(() => controller.abort(), 22000);
     const response = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      signal: controller.signal,
       body: JSON.stringify({
         message,
         character: $("npcName")?.textContent || "Workplace colleague",
@@ -80,6 +84,7 @@ async function askCharacterAI(message) {
         }))
       })
     });
+    clearTimeout(requestTimeout);
     const data = await response.json().catch(() => ({}));
     if (requestId !== characterRequestId || overlay.classList.contains("hidden")) return;
     if (!response.ok) throw new Error(data.error || "AI service is not configured yet.");
@@ -87,9 +92,13 @@ async function askCharacterAI(message) {
     if (status) status.textContent = "Character response ready. You can keep talking or choose a response below.";
     if (accessibilityPrefs.narration || voiceResponseRequested) speakText(data.reply || "", true);
   } catch (error) {
+    clearTimeout(requestTimeout);
     if (requestId !== characterRequestId || overlay.classList.contains("hidden")) return;
-    if (replyBox) replyBox.textContent = "AI character chat is not connected yet. Set GEMINI_API_KEY in your deployment environment and run this app with Vercel to enable it.";
-    if (status) status.textContent = error.message || "Could not reach the AI service.";
+    const message = error?.name === "AbortError"
+      ? "The AI request timed out. Please try again."
+      : (error.message || "Could not reach the AI service.");
+    if (replyBox) replyBox.textContent = message;
+    if (status) status.textContent = message;
   }
 }
 function startCharacterConversation() {
