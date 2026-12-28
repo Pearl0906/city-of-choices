@@ -66,9 +66,24 @@ function getCurrentDialogText() {
   return [$("dialogTitle")?.textContent, story, choices, feedback].filter(Boolean).join(". ");
 }
 function stopVoiceInput() {
-  if (speechRecognition) { try { speechRecognition.stop(); } catch { /* May already have stopped. */ } }
+  if (speechRecognition) {
+    const activeRecognition = speechRecognition;
+    speechRecognition = null;
+    activeRecognition.onresult = null;
+    activeRecognition.onerror = null;
+    activeRecognition.onend = null;
+    try { activeRecognition.abort(); } catch { try { activeRecognition.stop(); } catch { /* Already stopped. */ } }
+  }
   $("speakChoiceButton")?.classList.remove("is-listening");
   $("stageSpeakChoice")?.classList.remove("is-listening");
+}
+function stopAllSpeech() {
+  stopVoiceInput();
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.pause();
+  }
+  voiceResponseRequested = false;
 }
 function chooseFromSpokenText(transcript) {
   const spoken = transcript.toLowerCase().replace(/[^a-z0-9\\s]/g, " ").replace(/\\s+/g, " ").trim();
@@ -222,6 +237,7 @@ function updateDashboard() {
   renderLog();
 }
 function startGame() {
+  stopAllSpeech();
   state = { missionIndex: 0, xp: 0, skills: initialSkills(), log: [], decisions: [], relationships: { maya: 0, thabo: 0, lebo: 0, amara: 0 }, flags: {}, started: true };
   startScreen.classList.add("hidden");
   gameScreen.classList.remove("hidden");
@@ -249,6 +265,7 @@ function setScene(index) {
 }
 function openMission(mission) {
   if (mission.done || overlay.classList.contains("hidden") === false) return;
+  stopAllSpeech();
   currentMission = mission;
   chosen = false;
   const idx = missions.indexOf(mission);
@@ -308,6 +325,7 @@ function chooseOption(choice, index) {
 }
 function continueMission() {
   if (!chosen) return;
+  stopAllSpeech();
   const idx = missions.indexOf(currentMission);
   currentMission.done = true;
   state.missionIndex = idx + 1;
@@ -420,7 +438,10 @@ const detailClose = $("closeDashboardDetail");
 if (detailClose) detailClose.addEventListener("click", () => $("dashboardDetail").classList.add("hidden"));
 $("beginButton").addEventListener("click", startGame);
 $("continueButton").addEventListener("click", continueMission);
-$("closeDialog").addEventListener("click", () => { if (!chosen) overlay.classList.add("hidden"); });
+$("closeDialog").addEventListener("click", () => {
+  stopAllSpeech();
+  if (!chosen) overlay.classList.add("hidden");
+});
 $("restartButton").addEventListener("click", () => { missions.forEach((m) => m.done = false); startGame(); });
 $("downloadReport").addEventListener("click", downloadReflection);
 $("accessibilityToggle").addEventListener("click", () => {
@@ -479,7 +500,10 @@ $("soundToggle").addEventListener("click", () => {
   $("soundToggle").style.color = ambienceOn ? "var(--coral)" : "var(--cyan)";
 });
 window.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && !chosen) overlay.classList.add("hidden");
+  if (event.key === "Escape" && !chosen) {
+    stopAllSpeech();
+    overlay.classList.add("hidden");
+  }
 });
 
 
@@ -518,9 +542,14 @@ function ensureStageUI() {
   el.id = "stageOverlay"; el.className = "stage-overlay hidden";
   el.innerHTML = `<section class="stage-panel"><div class="stage-top"><span class="eyebrow accent">CITY OF CHOICES · SKILLS ARCADE</span><button id="stageClose" class="text-button" aria-label="Close">✕</button></div><div id="stageContent"></div></section>`;
   document.body.appendChild(el);
-  document.getElementById("stageClose").onclick = () => { el.classList.add("hidden"); reflectionOverlay.classList.remove("hidden"); };
+  document.getElementById("stageClose").onclick = () => {
+    stopAllSpeech();
+    el.classList.add("hidden");
+    reflectionOverlay.classList.remove("hidden");
+  };
 }
 function openStage(stage) {
+  stopAllSpeech();
   activeStage = stage; ensureStageUI();
   reflectionOverlay.classList.add("hidden");
   $("stageOverlay").classList.remove("hidden");
@@ -621,6 +650,7 @@ function pingoMove(col,player) {
  },500);
 }
 function finishStage(title, detail) {
+  stopAllSpeech();
   const earned=activeStage===1?25:activeStage===2?35:40;
   state.xp+=earned;
   addLog(stageInfo[activeStage].name,title);
@@ -633,11 +663,18 @@ function finishStage(title, detail) {
   $("stageContent").innerHTML=`<div class="stage-complete"><div class="complete-mark">✦</div><p class="eyebrow accent">CHALLENGE COMPLETE</p><h1>${title}</h1><p>${detail}</p><div class="stage-skill"><b>PROGRESS</b><span>+${earned} XP · Reflection practice complete; no EI score change</span></div><div class="stage-instructions"><h3>Take this into work</h3><p>${takeaway}</p></div><button id="stageContinue" class="primary-button">${activeStage<3?"Continue to Level "+(activeStage+2):"Complete journey ✓"} <span>→</span></button><button id="stageExit" class="secondary-button">Return to reflection</button></div>`;
   updateDashboard();
   document.getElementById("stageContinue").onclick=()=>{
+    stopAllSpeech();
     if(activeStage<3){openStage(activeStage+1);}else{ $("stageOverlay").classList.add("hidden"); showFinalJourney(); }
   };
-  document.getElementById("stageExit").onclick=()=>{ $("stageOverlay").classList.add("hidden"); reflectionOverlay.classList.remove("hidden"); addLevelProgressButton(); };
+  document.getElementById("stageExit").onclick=()=>{
+    stopAllSpeech();
+    $("stageOverlay").classList.add("hidden");
+    reflectionOverlay.classList.remove("hidden");
+    addLevelProgressButton();
+  };
 }
 function showFinalJourney() {
+  stopAllSpeech();
   $("stageOverlay").classList.add("hidden");
   reflectionOverlay.classList.remove("hidden");
   const heading=document.querySelector(".reflection-report h1");
