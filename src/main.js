@@ -203,21 +203,57 @@ function stopAllSpeech() {
 function chooseFromSpokenText(transcript) {
   const spoken = transcript.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
   const dialogOpen = $("dialogOverlay") && !$("dialogOverlay").classList.contains("hidden");
-  // Select from the active screen only. The hidden dialogue keeps its old buttons
-  // in the DOM while the Emotion Lab is open, so querying it first targets stale choices.
-  const buttons = dialogOpen
+  const stageContent = $("stageContent");
+  const answerButtons = dialogOpen
     ? [...($("choiceList")?.querySelectorAll(".choice-button") || [])]
-    : [...document.querySelectorAll("#stageContent .puzzle-option[data-answer]")];
-  if (!buttons.length || (dialogOpen && chosen)) return false;
-  const letterMatch = spoken.match(/\b(?:option\s*)?([abcd])\b/);
-  const numberWords = { one: 0, first: 0, two: 1, second: 1, three: 2, third: 2, four: 3, fourth: 3 };
-  let index = letterMatch ? letterMatch[1].charCodeAt(0) - 97 : null;
-  if (index === null) {
-    const numberMatch = spoken.match(/\b(one|first|two|second|three|third|four|fourth)\b/);
-    if (numberMatch) index = numberWords[numberMatch[1]];
+    : [...(stageContent?.querySelectorAll(".puzzle-option[data-answer]") || [])];
+  const pairButtons = !dialogOpen ? [...(stageContent?.querySelectorAll("[data-pairs]") || [])] : [];
+  const memoryButtons = !dialogOpen ? [...(stageContent?.querySelectorAll("[data-card]") || [])] : [];
+  const pingoButtons = !dialogOpen ? [...(stageContent?.querySelectorAll("[data-col]") || [])] : [];
+  const gameType = dialogOpen ? "dialog" : answerButtons.length ? "answers" : pairButtons.length ? "pairs" : memoryButtons.length ? "memory" : pingoButtons.length ? "pingo" : "";
+  const buttons = gameType === "dialog" || gameType === "answers" ? answerButtons
+    : gameType === "pairs" ? pairButtons : gameType === "memory" ? memoryButtons
+    : gameType === "pingo" ? pingoButtons : [];
+  const status = dialogOpen ? $("voiceStatus") : $("stageVoiceStatus");
+  if (!buttons.length || (dialogOpen && chosen)) {
+    if (status) status.textContent = dialogOpen && chosen
+      ? "Your response is already recorded. Select Continue to move on."
+      : "Voice control is available while a game is active. Use the on-screen controls on this screen.";
+    return false;
   }
-  if (index === null) {
-    const tokens = spoken.split(" ").filter((word) => word.length > 3);
+
+  const letterMatch = spoken.match(/\b(?:option\s*)?([abcd])\b/);
+  const numberWords = {
+    one: 1, first: 1, two: 2, second: 2, three: 3, third: 3, four: 4, fourth: 4,
+    five: 5, fifth: 5, six: 6, sixth: 6, seven: 7, seventh: 7,
+    eight: 8, eighth: 8, ten: 10, twelve: 12, fifteen: 15, twenty: 20, twentyfive: 25
+  };
+  const spokenNumber = spoken.match(/\b(1|2|3|4|5|6|7|8|10|12|15|20|25|one|first|two|second|three|third|four|fourth|five|fifth|six|sixth|seven|seventh|eight|eighth|ten|twelve|fifteen|twenty|twenty five|twentyfive)\b/);
+  const numericValue = spokenNumber
+    ? (/^\d+$/.test(spokenNumber[1]) ? Number(spokenNumber[1]) : numberWords[spokenNumber[1].replace(/\s/g, "")])
+    : null;
+  let index = letterMatch ? letterMatch[1].charCodeAt(0) - 97 : null;
+
+  if (gameType === "pairs") {
+    if (index === null && numericValue !== null) {
+      const exactPair = buttons.findIndex(button => Number(button.dataset.pairs) === numericValue);
+      if (exactPair >= 0) index = exactPair;
+    }
+  } else if (gameType === "memory") {
+    const cardMatch = spoken.match(/\b(?:card|tile|position)\s*(\d+|one|first|two|second|three|third|four|fourth|five|fifth|six|sixth|seven|seventh|eight|eighth|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|twentyfive)\b/);
+    const cardWordValues = { ...numberWords, nine: 9, ninth: 9, eleven: 11, eleventh: 11, thirteen: 13, thirteenth: 13, fourteen: 14, fourteenth: 14, sixteen: 16, sixteenth: 16, seventeen: 17, seventeenth: 17, eighteen: 18, eighteenth: 18, nineteen: 19, nineteenth: 19 };
+    const value = cardMatch ? (/^\d+$/.test(cardMatch[1]) ? Number(cardMatch[1]) : cardWordValues[cardMatch[1]]) : numericValue;
+    if (value !== null && value !== undefined) index = value - 1;
+  } else if (gameType === "pingo") {
+    const columnMatch = spoken.match(/\b(?:column|col|drop|place)\s*(?:number\s*)?(\d+|one|first|two|second|three|third|four|fourth|five|fifth|six|sixth|seven|seventh)\b/);
+    const value = columnMatch ? (/^\d+$/.test(columnMatch[1]) ? Number(columnMatch[1]) : numberWords[columnMatch[1]]) : numericValue;
+    if (value !== null && value !== undefined) index = value - 1;
+  } else if (index === null && numericValue !== null) {
+    index = numericValue - 1;
+  }
+
+  if (index === null && (gameType === "dialog" || gameType === "answers")) {
+    const tokens = spoken.split(" ").filter(word => word.length > 3);
     let bestScore = 0, bestIndex = -1;
     buttons.forEach((button, i) => {
       const label = button.innerText.toLowerCase();
@@ -226,23 +262,43 @@ function chooseFromSpokenText(transcript) {
     });
     if (bestScore >= 2) index = bestIndex;
   }
-  const status = dialogOpen ? $("voiceStatus") : $("stageVoiceStatus");
+
+  if (gameType === "pairs" && index === null) {
+    if (status) status.textContent = "I heard “" + transcript + "”. Say the number of pairs you want, or say Option A, Option B, and so on.";
+    return false;
+  }
   if (index !== null && buttons[index] && !buttons[index].disabled) {
     voiceResponseRequested = true;
+    const spokenSelection = gameType === "memory" ? "card " + (index + 1)
+      : gameType === "pingo" ? "column " + (index + 1)
+      : gameType === "pairs" ? buttons[index].dataset.pairs + " pairs"
+      : "option " + String.fromCharCode(65 + index);
     buttons[index].click();
-    if (status) status.textContent = "Selected option " + String.fromCharCode(65 + index) + " from your speech.";
-    if (!dialogOpen) {
+    const freshStatus = dialogOpen ? $("voiceStatus") : $("stageVoiceStatus");
+    if (freshStatus) freshStatus.textContent = "Heard “" + transcript + "” — selected " + spokenSelection + ".";
+    if (dialogOpen) {
+      const feedback = $("feedbackPanel") && !$("feedbackPanel").classList.contains("hidden") ? $("feedbackText")?.textContent : "";
+      if (feedback) speakText(feedback, true);
+    } else if (gameType === "answers") {
       const feedback = $("puzzleFeedback");
       if (feedback && !feedback.classList.contains("hidden")) speakText(feedback.innerText, true);
     }
     return true;
   }
-  if (index !== null && buttons[index]?.disabled && status) {
-    status.textContent = "That answer has already been submitted. Use Next question to continue.";
+  if (index !== null && buttons[index]?.disabled) {
+    const freshStatus = dialogOpen ? $("voiceStatus") : $("stageVoiceStatus");
+    if (freshStatus) freshStatus.textContent = gameType === "memory"
+      ? "That card is already matched or turned over. Choose another card."
+      : gameType === "pingo" ? "That column is full or it is not your turn. Choose another column."
+      : "That answer has already been submitted. Continue to the next step.";
     return false;
   }
-  if (status) status.textContent = "I heard: “" + transcript + "”. Please say “Option A”, “Option B”, “Option C”, or “Option D”, or select a response on screen.";
-  speakText("I heard you. Please say option A, B, C, or D, or select a response on screen.", true);
+  const help = gameType === "memory" ? "Say “Card 1”, “Card 2”, or another card position."
+    : gameType === "pingo" ? "Say “Column 1” through “Column 7” to drop your red ball."
+    : gameType === "pairs" ? "Say how many pairs you want, for example “eight pairs”."
+    : "Please say “Option A”, “Option B”, “Option C”, or “Option D”, or select a response on screen.";
+  if (status) status.textContent = "I heard: “" + transcript + "”. " + help;
+  speakText("I heard you. " + help, true);
   return false;
 }
 function startVoiceChoice() {
@@ -251,28 +307,39 @@ function startVoiceChoice() {
   const button = dialogOpen ? $("speakChoiceButton") : $("stageSpeakChoice");
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!Recognition) {
-    if (status) status.textContent = "Voice input is not supported in this browser. Please use the clickable choices.";
+    if (status) status.textContent = "Voice input is not supported in this browser. Please use the clickable controls.";
     updateSpeechSupportNote(status?.textContent || "Voice input is not supported in this browser.");
     return;
   }
-  const hasStageAnswers = document.querySelectorAll("#stageContent .puzzle-option[data-answer]").length > 0;
-  if (!dialogOpen && !hasStageAnswers) {
-    if (status) status.textContent = "Voice answers are currently supported in the workplace dialogue and Emotion Lab quiz. Use the on-screen controls for matching and Pingo.";
+  const stageContent = $("stageContent");
+  const hasStageActions = stageContent && stageContent.querySelector(
+    ".puzzle-option[data-answer], [data-pairs], [data-card], [data-col]"
+  );
+  if (!dialogOpen && !hasStageActions) {
+    if (status) status.textContent = "Start a game first, then use the microphone to answer by voice.";
     return;
   }
-  if (dialogOpen && chosen) { if (status) status.textContent = "Your response is already recorded. Select Continue to move on."; return; }
+  if (dialogOpen && chosen) {
+    if (status) status.textContent = "Your response is already recorded. Select Continue to move on.";
+    return;
+  }
   stopVoiceInput();
   speechRecognition = new Recognition();
   speechRecognition.lang = "en-ZA";
   speechRecognition.interimResults = true;
   speechRecognition.maxAlternatives = 1;
   let choiceTranscriptHandled = false;
+  const gameHelp = dialogOpen || stageContent?.querySelector(".puzzle-option[data-answer]")
+    ? "say Option A, Option B, Option C, or Option D"
+    : stageContent?.querySelector("[data-pairs]") ? "say how many pairs you want, such as eight pairs"
+    : stageContent?.querySelector("[data-card]") ? "say Card 1, Card 2, or another card position"
+    : "say Column 1 through Column 7 to drop your ball";
   speechRecognition.onstart = () => {
     button?.classList.add("is-listening");
-    if (status) status.textContent = "Listening… say “Option A”, “Option B”, “Option C”, or “Option D” now.";
+    if (status) status.textContent = "Listening… " + gameHelp + ".";
   };
   speechRecognition.onspeechstart = () => {
-    if (status) status.textContent = "I can hear you… say “Option A”, “Option B”, “Option C”, or “Option D”.";
+    if (status) status.textContent = "I can hear you… " + gameHelp + ".";
   };
   speechRecognition.onresult = (event) => {
     let interim = "";
@@ -291,19 +358,23 @@ function startVoiceChoice() {
     const messages = {
       "not-allowed": "Microphone permission is blocked. In Chrome, open the site controls beside the address bar, set Microphone to Allow, and try again.",
       "service-not-allowed": "The browser's speech service is blocked. Check Chrome microphone permission and try again.",
-      "no-speech": "No speech was detected. Click the microphone again, wait for “Listening…”, then say “Option A” clearly. If it repeats, check Windows Settings → System → Sound → Input and Chrome site microphone permission.",
+      "no-speech": "No speech was detected. Click the microphone again, wait for “Listening…”, then speak your choice clearly. If it repeats, check Windows Settings → System → Sound → Input and Chrome site microphone permission.",
       "audio-capture": "No microphone audio is available. Check Windows Settings → System → Sound → Input and select your working microphone.",
       "network": "The browser could not reach its speech-recognition service. Check your internet connection and try again.",
       "aborted": "Voice listening was stopped. Click the microphone to try again."
     };
-    if (status) status.textContent = messages[event.error] || "Voice input error (" + event.error + "). You can use the on-screen choices instead.";
+    if (status) status.textContent = messages[event.error] || "Voice input error (" + event.error + "). You can use the on-screen controls instead.";
   };
   speechRecognition.onend = () => {
     $("speakChoiceButton")?.classList.remove("is-listening");
     $("stageSpeakChoice")?.classList.remove("is-listening");
+    if (speechRecognition) speechRecognition = null;
   };
   try { speechRecognition.start(); }
-  catch { if (status) status.textContent = "The microphone could not start. Try again or use the on-screen choices."; }
+  catch {
+    speechRecognition = null;
+    if (status) status.textContent = "The microphone could not start. Try again or use the on-screen controls.";
+  }
 }
 function addLog(title, detail) {
   state.log.unshift({ title, detail });
@@ -639,16 +710,7 @@ document.addEventListener("click", (event) => {
       speakText(clone.innerText || clone.textContent, true);
     }
   }
-  if (event.target.closest("#stageSpeakChoice")) {
-    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    const options = document.querySelectorAll("#stageContent .puzzle-option[data-answer]");
-    if (!options.length) {
-      const status = $("stageVoiceStatus");
-      if (status) status.textContent = "Voice answers are available for Emotion Lab quiz questions. Use the on-screen controls for matching and Pingo.";
-    } else {
-      startVoiceChoice();
-    }
-  }
+  if (event.target.closest("#stageSpeakChoice")) startVoiceChoice();
 });
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !$("accessibilityPanel").classList.contains("hidden")) {
