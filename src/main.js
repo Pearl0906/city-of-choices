@@ -201,16 +201,16 @@ function stopAllSpeech() {
   voiceResponseRequested = false;
 }
 function chooseFromSpokenText(transcript) {
-  const spoken = transcript.toLowerCase().replace(/[^a-z0-9\\s]/g, " ").replace(/\\s+/g, " ").trim();
+  const spoken = transcript.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
   const dialogOpen = $("dialogOverlay") && !$("dialogOverlay").classList.contains("hidden");
   let buttons = [...($("choiceList")?.querySelectorAll(".choice-button") || [])];
   if (!buttons.length) buttons = [...document.querySelectorAll("#stageContent .puzzle-option[data-answer]")];
   if (!buttons.length || (dialogOpen && chosen)) return false;
-  const letterMatch = spoken.match(/\\b(?:option\\s*)?([abcd])\\b/);
+  const letterMatch = spoken.match(/\b(?:option\s*)?([abcd])\b/);
   const numberWords = { one: 0, first: 0, two: 1, second: 1, three: 2, third: 2, four: 3, fourth: 3 };
   let index = letterMatch ? letterMatch[1].charCodeAt(0) - 97 : null;
   if (index === null) {
-    const numberMatch = spoken.match(/\\b(one|first|two|second|three|third|four|fourth)\\b/);
+    const numberMatch = spoken.match(/\b(one|first|two|second|three|third|four|fourth)\b/);
     if (numberMatch) index = numberWords[numberMatch[1]];
   }
   if (index === null) {
