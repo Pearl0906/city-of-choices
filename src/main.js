@@ -203,8 +203,11 @@ function stopAllSpeech() {
 function chooseFromSpokenText(transcript) {
   const spoken = transcript.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
   const dialogOpen = $("dialogOverlay") && !$("dialogOverlay").classList.contains("hidden");
-  let buttons = [...($("choiceList")?.querySelectorAll(".choice-button") || [])];
-  if (!buttons.length) buttons = [...document.querySelectorAll("#stageContent .puzzle-option[data-answer]")];
+  // Select from the active screen only. The hidden dialogue keeps its old buttons
+  // in the DOM while the Emotion Lab is open, so querying it first targets stale choices.
+  const buttons = dialogOpen
+    ? [...($("choiceList")?.querySelectorAll(".choice-button") || [])]
+    : [...document.querySelectorAll("#stageContent .puzzle-option[data-answer]")];
   if (!buttons.length || (dialogOpen && chosen)) return false;
   const letterMatch = spoken.match(/\b(?:option\s*)?([abcd])\b/);
   const numberWords = { one: 0, first: 0, two: 1, second: 1, three: 2, third: 2, four: 3, fourth: 3 };
@@ -223,10 +226,10 @@ function chooseFromSpokenText(transcript) {
     });
     if (bestScore >= 2) index = bestIndex;
   }
+  const status = dialogOpen ? $("voiceStatus") : $("stageVoiceStatus");
   if (index !== null && buttons[index] && !buttons[index].disabled) {
     voiceResponseRequested = true;
     buttons[index].click();
-    const status = dialogOpen ? $("voiceStatus") : $("stageVoiceStatus");
     if (status) status.textContent = "Selected option " + String.fromCharCode(65 + index) + " from your speech.";
     if (!dialogOpen) {
       const feedback = $("puzzleFeedback");
@@ -234,7 +237,10 @@ function chooseFromSpokenText(transcript) {
     }
     return true;
   }
-  const status = dialogOpen ? $("voiceStatus") : $("stageVoiceStatus");
+  if (index !== null && buttons[index]?.disabled && status) {
+    status.textContent = "That answer has already been submitted. Use Next question to continue.";
+    return false;
+  }
   if (status) status.textContent = "I heard: “" + transcript + "”. Please say “Option A”, “Option B”, “Option C”, or “Option D”, or select a response on screen.";
   speakText("I heard you. Please say option A, B, C, or D, or select a response on screen.", true);
   return false;
