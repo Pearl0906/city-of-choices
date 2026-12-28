@@ -1,56 +1,37 @@
-# Design Brief — City of Choices
+# Design Brief — City of Choices: Emotional Intelligence Day 1
 
 ## Design promise
-**A day that remembers.** The player does not take five isolated quizzes. They make connected workplace decisions, experience consequences, then see a personal account of the professional habits their choices revealed.
+**A day that remembers.** Players make connected workplace choices, experience consequences, then reflect on emotional habits shown by their own decisions. The experience teaches emotional intelligence, not a broad set of unrelated workplace skills.
+
+## Five EI capabilities
+- **Self-awareness:** recognise feelings, triggers, assumptions, and impact.
+- **Self-regulation:** create space between an emotion and an action.
+- **Empathy:** consider another person's context and listen before interpreting.
+- **Relationship management:** navigate disagreement and repair tension respectfully.
+- **Emotional resilience:** respond constructively to feedback, pressure, and setbacks.
 
 ## Story arc
-The player joins Northstar Studio as a new professional on a day when a client presentation is due. Maya Chen, the team lead, is trying to deliver a reliable presentation without burning out the team. Thabo Mokoena owns the data; Lebo Dlamini owns the design; Amara Patel represents the client.
+The player joins Northstar Studio on a day when a client presentation is due. Maya Chen, the team lead, is trying to deliver reliable work without burning out the team. Thabo Mokoena owns the data; Lebo Dlamini owns the design; Amara Patel represents the client.
 
-The work problem evolves across the day:
-- Morning: decide what matters and who owns it.
-- Late morning: the data source changes and the dashboard breaks.
-- Midday: the data and design teammates disagree about the handoff.
-- Afternoon: the client challenges a chart and needs a trustworthy answer.
-- Late afternoon: the manager offers feedback on how the player worked under pressure.
-- Sunset: the player reaches the rooftop and reviews the evidence from their own decisions.
+The five connected missions explore emotional responses to pressure, mistakes, disagreement, a client challenge, and feedback. Earlier choices affect later dialogue and relationships. The rooftop reflection uses the player's actual decisions rather than a random profile.
 
-## Mission connections
-| Mission | Primary skill | Connected skills | Story consequence |
-|---|---|---|---|
-| Monday Morning Crunch | Time Management | Teamwork, Communication, Problem-Solving | Priority and workload flags shape pressure in the data incident |
-| Missing Numbers | Problem-Solving | Communication, Emotional Intelligence, Teamwork | Validation and blame flags change client context and teammate relationships |
-| Handoff Standoff | Teamwork | Communication, Emotional Intelligence, Time Management | Team agreement/prototype flags represent how the conflict was resolved |
-| Difficult Conversation | Communication | Emotional Intelligence, Problem-Solving | Client trust and honesty shape the relationship record |
-| Feedback That Stings | Emotional Intelligence | Communication, Accountability, Time Management | Feedback acceptance becomes a concrete next-day action |
-
-## Characters
-- **Player / New Professional:** the point of view character. They are not defined by a single mistake; they can recover and improve.
-- **Maya Chen / Team Lead:** calm, direct and invested in helping the player succeed.
-- **Thabo Mokoena / Data Analyst:** technically strong, under pressure when data changes unexpectedly.
-- **Lebo Dlamini / Designer:** creative and protective of presentation quality.
-- **Amara Patel / Client Operations Manager:** precise and accountable to her own stakeholders.
+## Arcade journey
+1. **Emotion Lab:** scenario-based questions about triggers, assumptions, self-regulation, empathy, and resilience.
+2. **Read the Room:** memory matching with emotion cues. The five-second preview and up-to-25-pair options remain. Cues are not presented as proof of a person's feelings.
+3. **Pause Before You Play — Pingo:** Connect Four remains playable against the machine. Reflection focuses on patience, frustration tolerance, and adapting to setbacks; winning is not scored as EI by itself.
 
 ## Progress model
-Initial skill scores are 35/100 to represent an untested baseline. Choices change several scores at once, usually in the range of -9 to +12. The system clamps scores to 0–100. XP rewards are separate from skill evidence: XP recognises forward movement through the story, while skill scores reflect the behaviour chosen. Relationship values and story flags affect later dialogue. The final report is based on the current playthrough's saved-in-memory decision objects, not a random reflection.
-
-## Rooftop experience
-The visual mood shifts from a cool blue-green city to a warm sunset. The report is deliberately quiet and spacious after the interactive workday. It contains:
-1. A summary of the day and the count of constructive choices.
-2. Behaviour themes assembled from actual skill scores.
-3. The player's exact decision trail and consequences.
-4. Highest-scoring skill and lowest-scoring growth area.
-5. A practical recommendation for the next day.
-6. Badges earned by meeting skill thresholds.
+Initial EI indicators start at 35/100 and are updated by selected behaviours. Scores are clamped to 0–100. XP recognises progression; EI scores represent the behaviours chosen in this playthrough. They are learning prompts, not a diagnosis or a fixed judgement of a person.
 
 ## Visual direction
-- **Palette:** midnight navy, deep teal, warm coral, pale cream and sunset gold.
+- **Palette:** midnight navy, deep teal, warm coral, pale cream, and sunset gold.
 - **Typography:** Space Grotesk for display headings; DM Sans for body copy.
-- **Visual language:** editorial dashboard, soft-glow markers, city blocks, subtle grid, clean skill meters and a warm rooftop epilogue.
-- **Accessibility:** keyboard navigation is central; buttons have visible hover states, text remains readable, and responsive layouts support smaller screens.
+- **Visual language:** editorial dashboard, soft-glow markers, city blocks, subtle grid, clean meters, and a warm rooftop epilogue.
+- **Accessibility:** keyboard navigation, visible hover states, readable text, and responsive layouts.
 
-## Suggested next improvements
-1. Save and restore progress using `localStorage`.
-2. Replace abstract canvas buildings with a Tiled map and licensed sprite assets.
-3. Add a real ambient soundtrack with a mute toggle.
-4. Add an optional “why did this change?” skill-score breakdown.
-5. Add facilitator mode to review the decision trail and team presentation evidence.
+## Learning design principles
+- Reward observable behaviours rather than a supposedly perfect personality.
+- Explain the consequence of choices and score changes.
+- Encourage recovery and reflection instead of shaming mistakes.
+- Avoid inferring emotion from a single facial expression; teach players to check assumptions respectfully.
+- Offer one specific next action the player can practise.
