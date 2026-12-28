@@ -195,40 +195,41 @@ function buildReflection() {
   const strong = getStrongestSkill(), growth = getGrowthSkill();
   const positive = state.decisions.filter((d) => Object.values(d.effects || {}).some((v) => v > 0)).length;
   const challenges = state.decisions.filter((d) => Object.values(d.effects || {}).some((v) => v < 0));
-  const daySummary = state.decisions.map((d) => d.choice).join(" ");
-  const teamworkLine = state.skills.Empathy >= 55
-    ? "You made space for other people to contribute and helped the team move forward."
-    : "There were moments when shared ownership could have been stronger. Bringing people in earlier may help the whole team deliver.";
-  const communicationLine = state.skills.Relationship Management >= 55
-    ? "Your choices showed that clear, respectful communication can protect trust even when the pressure rises."
-    : "Some conversations could have been clearer or more curious. Try checking what the other person means before deciding how to respond.";
-  const timeLine = state.skills["Self-Regulation"] >= 55
-    ? "You kept deadlines visible and made deliberate trade-offs instead of treating every task as equally urgent."
-    : "Competing demands put pressure on your planning. Tomorrow, write down deadlines, estimate effort, and agree on what can move before work piles up.";
-  const problemLine = state.skills["Emotional Resilience"] >= 55
-    ? "You looked for practical next steps instead of getting stuck on the first obstacle."
-    : "When plans shifted, pausing to identify the cause and compare two workable options could make your response more effective.";
-  const emotionalLine = state.skills["Self-Awareness"] >= 55
-    ? "You showed awareness of how pressure affects people and made room for a thoughtful response."
-    : "Pressure sometimes narrowed your response. A short pause, a clarifying question, and a calm reply can help you stay in control without ignoring the issue.";
   const decisions = state.decisions.map((d) => `<div class="reflection-block"><h3><span>↗</span>${escapeHtml(d.title)}</h3><p><b>You chose:</b> ${escapeHtml(d.choice)}. ${escapeHtml(d.consequence)}</p></div>`).join("");
+  const insights = {
+    "Self-Awareness": state.skills["Self-Awareness"] >= 55
+      ? "You noticed how your own reactions and assumptions can shape a conversation."
+      : "Before responding, try naming the emotion or assumption you notice in yourself. Awareness gives you more choices.",
+    "Self-Regulation": state.skills["Self-Regulation"] >= 55
+      ? "You often created space to respond deliberately instead of acting on the first impulse."
+      : "When pressure rises, pause for one breath before replying. You can acknowledge urgency without letting it choose your response.",
+    "Empathy": state.skills.Empathy >= 55
+      ? "You made room for other people's concerns and checked their perspective before deciding."
+      : "Ask one open question and reflect back what you heard before offering your own solution.",
+    "Relationship Management": state.skills["Relationship Management"] >= 55
+      ? "You used respectful, clear responses to protect trust and move difficult conversations forward."
+      : "Describe what happened and its impact without blaming character. Then ask a question that helps agree the next step.",
+    "Emotional Resilience": state.skills["Emotional Resilience"] >= 55
+      ? "You stayed open to learning and looked for a constructive next step when the day became difficult."
+      : "Treat feedback or a setback as information, not a verdict on you. Ask for an example and choose one thing to practise."
+  };
   const recommendation = {
-    "Self-Regulation": "Before opening your inbox, list your three most important outcomes, block time for the hardest one, and tell your team early if a deadline is at risk.",
-    "Empathy": "Agree on owners and check-in times together. Ask whose input is missing before locking in a plan.",
-    "Relationship Management": "Use a simple pattern: describe what happened, explain the impact, then ask a clear question or propose a next step.",
-    "Self-Awareness": "When you feel defensive, pause for one breath, name the concern, and respond to the feedback rather than the feeling it triggered.",
-    "Emotional Resilience": "Define the problem, separate facts from assumptions, compare at least two options, then communicate your chosen fallback."
+    "Self-Awareness": "Before your next difficult conversation, write down what you are feeling, what triggered it, and what you know versus assume.",
+    "Self-Regulation": "When pressure rises, take one slow breath, name the immediate concern, and choose your next sentence deliberately.",
+    "Empathy": "In your next conversation, ask an open question, listen without interrupting, and reflect back the concern before responding.",
+    "Relationship Management": "Describe the situation and its impact without blame, then agree on one specific next step with the other person.",
+    "Emotional Resilience": "After feedback, identify one useful point, ask for an example if needed, and choose one behaviour to practise."
   }[growth];
-  return { strong, growth, positive, challenges, decisions, recommendation, teamworkLine, communicationLine, timeLine, problemLine, emotionalLine, daySummary };
+  return { strong, growth, positive, challenges, decisions, recommendation, insights };
 }
 function showReflection() {
   const r = buildReflection();
   $("reflectionBody").innerHTML = `
-    <div class="reflection-block"><h3><span>✦</span>The day you built</h3><p>You navigated five connected workplace moments, from the first deadline to the final conversation. ${r.positive} of your decisions showed at least one constructive behaviour. Your choices—not a random script—shaped this report.</p></div>
-    <div class="reflection-block"><h3><span>◎</span>What your choices revealed</h3><p>${r.teamworkLine} ${r.communicationLine} ${r.timeLine} ${r.problemLine} ${r.emotionalLine}</p></div>
+    <div class="reflection-block"><h3><span>✦</span>The day you built</h3><p>You navigated five connected workplace moments involving pressure, mistakes, disagreement, trust, and feedback. ${r.positive} of your decisions showed at least one constructive behaviour. Your choices—not a random script—shaped this report.</p></div>
+    <div class="reflection-block"><h3><span>◎</span>What your choices revealed</h3><p>${r.insights["Self-Awareness"]} ${r.insights["Self-Regulation"]} ${r.insights.Empathy} ${r.insights["Relationship Management"]} ${r.insights["Emotional Resilience"]}</p></div>
     <div class="reflection-block"><h3><span>↗</span>Your decision trail</h3>${r.decisions}</div>
-    <div class="reflection-block"><h3><span>★</span>Your strongest skill: ${r.strong}</h3><p>Your current score is ${Math.round(state.skills[r.strong])}/100. This was the strongest area in today's decision profile. Keep practising it in different situations so it becomes a reliable habit.</p></div>
-    <div class="reflection-block"><h3><span>⌁</span>Your growth edge: ${r.growth}</h3><p>Your current score is ${Math.round(state.skills[r.growth])}/100. This is the skill with the most room to grow in this playthrough. It is not a fixed label—it is a useful place to start tomorrow.</p></div>`;
+    <div class="reflection-block"><h3><span>★</span>Your strongest EI capability: ${r.strong}</h3><p>Your current indicator is ${Math.round(state.skills[r.strong])}/100. This was the strongest area in today's decisions, not a fixed measure of who you are. Keep practising it in different situations so it becomes a reliable habit.</p></div>
+    <div class="reflection-block"><h3><span>⌁</span>Your EI practice opportunity: ${r.growth}</h3><p>Your current indicator is ${Math.round(state.skills[r.growth])}/100. This is the capability to practise next in this playthrough. It is not a fixed label—it is a useful place to start tomorrow.</p></div>`;
   renderSkills($("finalSkillList"), true);
   const badges = [];
   if (state.skills.Empathy >= 55) badges.push(["♧","Team Builder"]);
@@ -238,7 +239,7 @@ function showReflection() {
   if (state.skills["Self-Awareness"] >= 55) badges.push(["♡","Steady Under Pressure"]);
   if (!badges.length) badges.push(["✦","Growth in Progress"]);
   $("badgeArea").innerHTML = badges.map(([icon,label]) => `<span class="badge"><span>${icon}</span>${label}</span>`).join("");
-  $("tomorrowText").textContent = `Start with ${r.growth.toLowerCase()}: ${r.recommendation}`;
+  $("tomorrowText").textContent = `Practise ${r.growth.toLowerCase()}: ${r.recommendation}`;
   overlay.classList.add("hidden");
   reflectionOverlay.classList.remove("hidden");
   addLevelProgressButton();
@@ -301,10 +302,10 @@ let activeStage = 1;
 let memoryCards = [], flippedCards = [], matchedPairs = 0, memoryLocked = true;
 let pingoBoard = [], pingoTurn = "player", pingoOver = false;
 const stageInfo = [
-  { name:"Trainee", subtitle:"A Day in the Life", skill:"Relationship Management · Emotional intelligence · Empathy · Problem-solving", purpose:"Practise everyday workplace judgement. Your choices shape relationships, deadlines, and the way your team experiences working with you." },
-  { name:"Young Professional", subtitle:"The Emotion Lab", skill:"Problem-solving · Attention to detail", purpose:"Read a workplace moment, separate facts from assumptions, and choose a response that reflects emotional awareness." },
-  { name:"Team Leader", subtitle:"Read the Room", skill:"Empathy · Observation · Emotional awareness", purpose:"Notice emotional cues and possible responses without assuming that one expression tells the whole story. Observe, then check your interpretation." },
-  { name:"Pingo", subtitle:"Pause Before You Play", skill:"Strategic thinking · Problem-solving · Emotional regulation", purpose:"Practise patience and adaptability. Winning is not an EI score; notice frustration, pause, and recover thoughtfully when the board changes." }
+  { name:"Trainee", subtitle:"The EI Workday", skill:"Self-awareness · Self-regulation · Empathy · Relationship management · Resilience", purpose:"Explore how your emotions, assumptions, and responses affect trust, conflict, and collaboration across five connected workplace moments." },
+  { name:"Young Professional", subtitle:"The Emotion Lab", skill:"Self-awareness · Self-regulation · Empathy · Resilience", purpose:"Practise noticing triggers, separating facts from assumptions, listening with curiosity, and responding constructively to feedback." },
+  { name:"Team Leader", subtitle:"Read the Room", skill:"Empathy · Emotional cues · Checking assumptions", purpose:"Match emotion cues while remembering that expressions are clues, not proof. In real conversations, ask people how they feel instead of guessing." },
+  { name:"Pingo", subtitle:"Pause Before You Play", skill:"Patience · Frustration tolerance · Recovery", purpose:"Use Connect Four to practise pausing, adapting, and recovering after setbacks. The outcome of the game does not determine your emotional intelligence." }
 ];
 function addLevelProgressButton() {
   const actions = document.querySelector(".report-actions");
@@ -340,7 +341,7 @@ function openStage(stage) {
 }
 function renderStageIntro(stage) {
   const info = stageInfo[stage];
-  $("stageContent").innerHTML = `<p class="eyebrow">LEVEL 0${stage+1} / 04</p><h1>${info.name}<br><em>${info.subtitle}</em></h1><p class="stage-purpose">${info.purpose}</p><div class="stage-skill"><b>SKILLS PRACTISED</b><span>${info.skill}</span></div><div class="stage-instructions"><h3>Before you begin</h3>${stage===1?'<ol><li>Read the clues carefully.</li><li>Choose the missing item in each pattern.</li><li>You can take your time; accuracy matters more than speed.</li></ol>':stage===2?'<ol><li>All object cards will be shown face-up for <b>5 seconds</b>.</li><li>Watch the objects and remember where you saw each one.</li><li>Cards flip down automatically. Select two cards to find matching pairs.</li><li>Choose the number of pairs; the maximum is <b>25 object pairs</b>.</li></ol>':'<ol><li>You play as <b>red</b>; the machine plays as <b>yellow</b>.</li><li>Take turns dropping a ball into a column.</li><li>Connect four of your colour horizontally, vertically, or diagonally to win.</li><li>The machine will block obvious threats and look for winning moves.</li></ol>'}</div><button id="startStageGame" class="primary-button">Start challenge <span>↗</span></button><p class="stage-foot">This is a practice environment, not a fixed assessment of your ability.</p>`;
+  $("stageContent").innerHTML = `<p class="eyebrow">LEVEL 0${stage+1} / 04</p><h1>${info.name}<br><em>${info.subtitle}</em></h1><p class="stage-purpose">${info.purpose}</p><div class="stage-skill"><b>EI CAPABILITIES PRACTISED</b><span>${info.skill}</span></div><div class="stage-instructions"><h3>Before you begin</h3>${stage===1?'<ol><li>Read each workplace scenario carefully.</li><li>Choose the response that shows awareness, curiosity, or regulation.</li><li>Read the explanation, even if you chose a different answer.</li></ol>':stage===2?'<ol><li>All emotion-cue cards will be shown face-up for <b>5 seconds</b>.</li><li>Notice each cue and remember where you saw it.</li><li>Cards flip down automatically. Select two cards to find matching pairs.</li><li>Choose the number of pairs; the maximum is <b>25 pairs</b>.</li><li>In real life, a facial expression alone cannot tell you exactly what someone feels.</li></ol>':'<ol><li>You play as <b>red</b>; the machine plays as <b>yellow</b>.</li><li>Take turns dropping a ball into a column.</li><li>Connect four of your colour horizontally, vertically, or diagonally to win.</li><li>Notice impatience or frustration if it appears. Pause and adapt; winning is not an EI score.</li></ol>'}</div><button id="startStageGame" class="primary-button">Start challenge <span>↗</span></button><p class="stage-foot">This is a practice environment, not a fixed assessment of your emotional intelligence.</p>`;
   document.getElementById("startStageGame").onclick = () => stage===1 ? renderPuzzle() : stage===2 ? renderMemorySetup() : renderPingo();
 }
 function stageHeader(title, extra="") {
@@ -435,11 +436,14 @@ function pingoMove(col,player) {
 function finishStage(title, detail) {
   const earned=activeStage===1?25:activeStage===2?35:40;
   state.xp+=earned;
-  const skill=activeStage===1?"Emotional Resilience":activeStage===2?"Empathy":"Emotional Resilience";
-  state.skills[skill]=clamp(state.skills[skill]+8);
   addLog(stageInfo[activeStage].name,title);
   unlockedStage=Math.max(unlockedStage,activeStage+1);
-  $("stageContent").innerHTML=`<div class="stage-complete"><div class="complete-mark">✦</div><p class="eyebrow accent">CHALLENGE COMPLETE</p><h1>${title}</h1><p>${detail}</p><div class="stage-skill"><b>SKILL REFLECTION</b><span>+${earned} XP · ${skill} +8</span></div><div class="stage-instructions"><h3>Take this into work</h3><p>${activeStage===1?"Pause, name the feeling, separate facts from assumptions, and choose a response aligned with your values.":activeStage===2?"Observe before interpreting. In real conversations, ask rather than assume what another person feels.":"Notice frustration or urgency, pause before acting, and adapt when a plan does not work."}</p></div><button id="stageContinue" class="primary-button">${activeStage<3?"Continue to Level "+(activeStage+2):"Complete journey ✓"} <span>→</span></button><button id="stageExit" class="secondary-button">Return to reflection</button></div>`;
+  const takeaway = activeStage===1
+    ? "Pause, name the feeling, separate facts from assumptions, and choose a response aligned with your values."
+    : activeStage===2
+      ? "Treat emotional cues as possibilities, not proof. Check your interpretation by listening and asking respectfully."
+      : "Notice frustration or urgency, pause before acting, and adapt when a plan does not work. A setback does not define you.";
+  $("stageContent").innerHTML=`<div class="stage-complete"><div class="complete-mark">✦</div><p class="eyebrow accent">CHALLENGE COMPLETE</p><h1>${title}</h1><p>${detail}</p><div class="stage-skill"><b>PROGRESS</b><span>+${earned} XP · Reflection practice complete; no EI score change</span></div><div class="stage-instructions"><h3>Take this into work</h3><p>${takeaway}</p></div><button id="stageContinue" class="primary-button">${activeStage<3?"Continue to Level "+(activeStage+2):"Complete journey ✓"} <span>→</span></button><button id="stageExit" class="secondary-button">Return to reflection</button></div>`;
   updateDashboard();
   document.getElementById("stageContinue").onclick=()=>{
     if(activeStage<3){openStage(activeStage+1);}else{ $("stageOverlay").classList.add("hidden"); showFinalJourney(); }
