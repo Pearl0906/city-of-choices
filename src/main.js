@@ -9,12 +9,124 @@ let state = {
   relationships: { maya: 0, thabo: 0, lebo: 0, amara: 0 }, flags: {}, started: false
 };
 let world, nearbyMission = null, currentMission = null, chosen = false, ambienceOn = false;
+let speechRecognition = null;
+let voiceResponseRequested = false;
+const accessibilityDefaults = { narration: false, dyslexia: false, largeText: false, focusReading: false, reducedMotion: false };
+let accessibilityPrefs = { ...accessibilityDefaults };
+try {
+  accessibilityPrefs = { ...accessibilityDefaults, ...JSON.parse(localStorage.getItem("cityOfChoicesAccessibility") || "{}") };
+} catch { /* Keep safe defaults when storage is unavailable or invalid. */ }
 
 const startScreen = $("startScreen"), gameScreen = $("gameScreen"), dashboard = $("dashboard");
 const overlay = $("dialogOverlay"), reflectionOverlay = $("reflectionOverlay");
 const choiceList = $("choiceList"), feedbackPanel = $("feedbackPanel"), continueButton = $("continueButton");
 
 function clamp(value, min = 0, max = 100) { return Math.max(min, Math.min(max, value)); }
+
+function applyAccessibilityPrefs() {
+  document.body.classList.toggle("dyslexia-friendly", accessibilityPrefs.dyslexia);
+  document.body.classList.toggle("large-reading-text", accessibilityPrefs.largeText);
+  document.body.classList.toggle("focus-reading", accessibilityPrefs.focusReading);
+  document.body.classList.toggle("reduce-motion", accessibilityPrefs.reducedMotion);
+  const map = { narration: "narrationSetting", dyslexia: "dyslexiaSetting", largeText: "largeTextSetting", focusReading: "simpleTextSetting", reducedMotion: "reducedMotionSetting" };
+  Object.entries(map).forEach(([key, id]) => { const input = $(id); if (input) input.checked = Boolean(accessibilityPrefs[key]); });
+  try { localStorage.setItem("cityOfChoicesAccessibility", JSON.stringify(accessibilityPrefs)); } catch { /* Session-only preferences still work. */ }
+  updateSpeechSupportNote();
+}
+function updateSpeechSupportNote(message = "") {
+  const note = $("speechSupportNote");
+  if (!note) return;
+  const hasTTS = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+  const hasSTT = "SpeechRecognition" in window || "webkitSpeechRecognition" in window;
+  note.textContent = message || (hasTTS && hasSTT
+    ? "Voice features appear available in this browser. Microphone permission may be required."
+    : hasTTS
+      ? "Read-aloud is available. Voice input is not supported by this browser; use the clickable choices instead."
+      : "Voice support is limited in this browser. Keyboard and clickable controls remain available.");
+}
+function speakText(text, force = false) {
+  if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
+    updateSpeechSupportNote("Read-aloud is not supported in this browser. You can still use all on-screen choices.");
+    return;
+  }
+  if (!force && !accessibilityPrefs.narration && !voiceResponseRequested) return;
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(String(text || ""));
+  utterance.rate = 0.92;
+  utterance.pitch = 1;
+  utterance.lang = document.documentElement.lang || "en";
+  window.speechSynthesis.speak(utterance);
+}
+function getCurrentDialogText() {
+  const story = $("dialogStory")?.textContent || "";
+  const choices = [...($("choiceList")?.querySelectorAll(".choice-button") || [])]
+    .map((button, i) => "Option " + String.fromCharCode(65 + i) + ". " + button.innerText.replace(/\s+/g, " ").trim())
+    .join(". ");
+  const feedback = $("feedbackPanel") && !$("feedbackPanel").classList.contains("hidden") ? $("feedbackText").textContent : "";
+  return [$("dialogTitle")?.textContent, story, choices, feedback].filter(Boolean).join(". ");
+}
+function stopVoiceInput() {
+  if (speechRecognition) { try { speechRecognition.stop(); } catch { /* May already have stopped. */ } }
+  $("speakChoiceButton")?.classList.remove("is-listening");
+}
+function chooseFromSpokenText(transcript) {
+  const spoken = transcript.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+  const buttons = [...($("choiceList")?.querySelectorAll(".choice-button") || [])];
+  if (!buttons.length || chosen) return false;
+  const letterMatch = spoken.match(/\b(?:option\s*)?([abcd])\b/);
+  const numberWords = { one: 0, first: 0, two: 1, second: 1, three: 2, third: 2, four: 3, fourth: 3 };
+  let index = letterMatch ? letterMatch[1].charCodeAt(0) - 97 : null;
+  if (index === null) {
+    const numberMatch = spoken.match(/\b(one|first|two|second|three|third|four|fourth)\b/);
+    if (numberMatch) index = numberWords[numberMatch[1]];
+  }
+  if (index === null) {
+    const tokens = spoken.split(" ").filter((word) => word.length > 3);
+    let bestScore = 0, bestIndex = -1;
+    buttons.forEach((button, i) => {
+      const label = button.innerText.toLowerCase();
+      const score = tokens.reduce((sum, token) => sum + (label.includes(token) ? 1 : 0), 0);
+      if (score > bestScore) { bestScore = score; bestIndex = i; }
+    });
+    if (bestScore >= 2) index = bestIndex;
+  }
+  if (index !== null && buttons[index] && !buttons[index].disabled) {
+    voiceResponseRequested = true;
+    buttons[index].click();
+    $("voiceStatus").textContent = "Selected option " + String.fromCharCode(65 + index) + " from your speech.";
+    return true;
+  }
+  $("voiceStatus").textContent = "I heard: “" + transcript + "”. Please say “Option A”, “Option B”, “Option C”, or “Option D”, or select a response on screen.";
+  speakText("I heard you. Please say option A, B, C, or D, or select a response on screen.", true);
+  return false;
+}
+function startVoiceChoice() {
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Recognition) {
+    $("voiceStatus").textContent = "Voice input is not supported in this browser. Please use the clickable choices.";
+    updateSpeechSupportNote($("voiceStatus").textContent);
+    return;
+  }
+  if (chosen) { $("voiceStatus").textContent = "Your response is already recorded. Select Continue to move on."; return; }
+  stopVoiceInput();
+  speechRecognition = new Recognition();
+  speechRecognition.lang = "en-ZA";
+  speechRecognition.interimResults = false;
+  speechRecognition.maxAlternatives = 1;
+  speechRecognition.onstart = () => {
+    $("speakChoiceButton").classList.add("is-listening");
+    $("voiceStatus").textContent = "Listening… say “Option A”, “Option B”, “Option C”, or “Option D”.";
+  };
+  speechRecognition.onresult = (event) => chooseFromSpokenText(event.results[0][0].transcript);
+  speechRecognition.onerror = (event) => {
+    $("voiceStatus").textContent = event.error === "not-allowed"
+      ? "Microphone permission was denied. Allow microphone access in browser settings, or use the on-screen choices."
+      : "Voice input stopped (" + event.error + "). You can try again or use the on-screen choices.";
+  };
+  speechRecognition.onend = () => $("speakChoiceButton")?.classList.remove("is-listening");
+  try { speechRecognition.start(); }
+  catch { $("voiceStatus").textContent = "The microphone could not start. Try again or use the on-screen choices."; }
+}
 function addLog(title, detail) {
   state.log.unshift({ title, detail });
   state.log = state.log.slice(0, 7);
@@ -140,6 +252,9 @@ function openMission(mission) {
     choiceList.appendChild(button);
   });
   overlay.classList.remove("hidden");
+  $("voiceStatus").textContent = "";
+  voiceResponseRequested = false;
+  if (accessibilityPrefs.narration) speakText(getCurrentDialogText(), true);
 }
 function chooseOption(choice, index) {
   if (chosen) return;
@@ -168,6 +283,8 @@ function chooseOption(choice, index) {
   continueButton.classList.remove("hidden");
   $("dialogHint").textContent = "YOUR CHOICE HAS BEEN RECORDED";
   updateDashboard();
+  if (accessibilityPrefs.narration || voiceResponseRequested) speakText(choice.consequence + " You can continue when you are ready.", true);
+  voiceResponseRequested = false;
 }
 function continueMission() {
   if (!chosen) return;
@@ -286,6 +403,36 @@ $("continueButton").addEventListener("click", continueMission);
 $("closeDialog").addEventListener("click", () => { if (!chosen) overlay.classList.add("hidden"); });
 $("restartButton").addEventListener("click", () => { missions.forEach((m) => m.done = false); startGame(); });
 $("downloadReport").addEventListener("click", downloadReflection);
+$("accessibilityToggle").addEventListener("click", () => {
+  const panel = $("accessibilityPanel");
+  const opening = panel.classList.contains("hidden");
+  panel.classList.toggle("hidden", !opening);
+  $("accessibilityToggle").setAttribute("aria-expanded", String(opening));
+  if (opening) $("closeAccessibility").focus();
+});
+$("closeAccessibility").addEventListener("click", () => {
+  $("accessibilityPanel").classList.add("hidden");
+  $("accessibilityToggle").setAttribute("aria-expanded", "false");
+  $("accessibilityToggle").focus();
+});
+[
+  ["narrationSetting", "narration"], ["dyslexiaSetting", "dyslexia"], ["largeTextSetting", "largeText"],
+  ["simpleTextSetting", "focusReading"], ["reducedMotionSetting", "reducedMotion"]
+].forEach(([id, key]) => $(id).addEventListener("change", (event) => {
+  accessibilityPrefs[key] = event.target.checked;
+  applyAccessibilityPrefs();
+  if (key === "narration" && accessibilityPrefs.narration && !$("dialogOverlay").classList.contains("hidden")) speakText(getCurrentDialogText(), true);
+  else if (key === "narration" && !accessibilityPrefs.narration && "speechSynthesis" in window) window.speechSynthesis.cancel();
+}));
+$("readDialogButton").addEventListener("click", () => speakText(getCurrentDialogText(), true));
+$("speakChoiceButton").addEventListener("click", startVoiceChoice);
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !$("accessibilityPanel").classList.contains("hidden")) {
+    $("accessibilityPanel").classList.add("hidden");
+    $("accessibilityToggle").setAttribute("aria-expanded", "false");
+  }
+});
+applyAccessibilityPrefs();
 $("soundToggle").addEventListener("click", () => {
   ambienceOn = !ambienceOn;
   $("soundToggle").textContent = ambienceOn ? "♫ ON" : "♫";
