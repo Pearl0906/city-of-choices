@@ -42,7 +42,7 @@ export default async function handler(req, res) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 18000);
   try {
-    const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
+    const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
       signal: controller.signal,
@@ -54,9 +54,18 @@ export default async function handler(req, res) {
     const result = await upstream.json().catch(() => ({}));
     if (!upstream.ok) {
       const upstreamMessage = String(result?.error?.message || "");
-      console.error("Gemini API error", upstream.status, upstreamMessage.slice(0, 300));
+      console.error("Gemini API error", JSON.stringify({ status: upstream.status, message: upstreamMessage.slice(0, 300) }));
+      if (upstream.status === 400) {
+        return res.status(502).json({ error: "Gemini rejected the request. Check the model name and request format." });
+      }
       if (upstream.status === 401 || upstream.status === 403) {
-        return res.status(502).json({ error: "Gemini rejected the API key or its permissions. Check GEMINI_API_KEY in Vercel." });
+        return res.status(502).json({ error: "Gemini rejected the API key or its permissions. Check GEMINI_API_KEY in Vercel and confirm Gemini API access is enabled." });
+      }
+      if (upstream.status === 404) {
+        return res.status(502).json({ error: "Gemini model is unavailable for this API key. Check model access in Google AI Studio." });
+      }
+      if (upstream.status === 503) {
+        return res.status(503).json({ error: "Gemini is temporarily unavailable. Please try again shortly." });
       }
       if (upstream.status === 429) {
         return res.status(429).json({ error: "Gemini's current quota or rate limit has been reached. Try again later." });
