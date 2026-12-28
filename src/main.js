@@ -234,7 +234,7 @@ function showReflection() {
   const badges = [];
   if (state.skills.Empathy >= 55) badges.push(["♧","Team Builder"]);
   if (state.skills["Emotional Resilience"] >= 55) badges.push(["⌘","Calm in the Chaos"]);
-  if (state.skills.Relationship Management >= 55) badges.push(["↗","Clear Signal"]);
+  if (state.skills["Relationship Management"] >= 55) badges.push(["↗","Clear Signal"]);
   if (state.skills["Self-Regulation"] >= 55) badges.push(["◷","Deadline Navigator"]);
   if (state.skills["Self-Awareness"] >= 55) badges.push(["♡","Steady Under Pressure"]);
   if (!badges.length) badges.push(["✦","Growth in Progress"]);
