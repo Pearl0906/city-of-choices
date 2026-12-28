@@ -11,6 +11,7 @@ let state = {
 let world, nearbyMission = null, currentMission = null, chosen = false, ambienceOn = false;
 let speechRecognition = null;
 let voiceResponseRequested = false;
+let characterRequestId = 0;
 const accessibilityDefaults = { narration: false, dyslexia: false, largeText: false, focusReading: false, reducedMotion: false };
 let accessibilityPrefs = { ...accessibilityDefaults };
 try {
@@ -58,6 +59,7 @@ function speakText(text, force = false) {
   window.speechSynthesis.speak(utterance);
 }
 async function askCharacterAI(message) {
+  const requestId = ++characterRequestId;
   const status = $("voiceStatus");
   const replyBox = $("aiCharacterReply");
   if (status) status.textContent = "The character is thinking…";
@@ -79,11 +81,13 @@ async function askCharacterAI(message) {
       })
     });
     const data = await response.json().catch(() => ({}));
+    if (requestId !== characterRequestId || overlay.classList.contains("hidden")) return;
     if (!response.ok) throw new Error(data.error || "AI service is not configured yet.");
     if (replyBox) replyBox.textContent = data.reply || "I’m listening. What would you like to try next?";
     if (status) status.textContent = "Character response ready. You can keep talking or choose a response below.";
     if (accessibilityPrefs.narration || voiceResponseRequested) speakText(data.reply || "", true);
   } catch (error) {
+    if (requestId !== characterRequestId || overlay.classList.contains("hidden")) return;
     if (replyBox) replyBox.textContent = "AI character chat is not connected yet. Set GEMINI_API_KEY in your deployment environment and run this app with Vercel to enable it.";
     if (status) status.textContent = error.message || "Could not reach the AI service.";
   }
@@ -142,6 +146,7 @@ function stopVoiceInput() {
   $("stageSpeakChoice")?.classList.remove("is-listening");
 }
 function stopAllSpeech() {
+  characterRequestId += 1;
   stopVoiceInput();
   if ("speechSynthesis" in window) {
     window.speechSynthesis.cancel();
