@@ -342,3 +342,13 @@ body.reduce-motion *::after { animation-duration:.01ms !important; animation-ite
   .character-chat-actions { flex-direction: column; }
   .character-chat-actions .secondary-button { width: 100%; }
 }
+
+
+/* Day 1 identity and practical learning moments */
+.day-one-kicker { display:inline-flex; align-items:center; gap:.5rem; padding:.45rem .7rem; border:1px solid rgba(113,213,212,.4); border-radius:999px; background:rgba(113,213,212,.08); letter-spacing:.12em; }
+.day-one-kicker span { color:var(--cyan); }
+.choice-coaching { margin-top:1rem; padding:1rem 1.1rem; border:1px solid rgba(113,213,212,.24); border-left:3px solid var(--cyan); border-radius:12px; background:rgba(113,213,212,.055); }
+.choice-coaching p { margin:.45rem 0 0; line-height:1.55; }
+.choice-coaching .coaching-label { margin:0 0 .6rem; color:var(--cyan); font-size:.68rem; font-weight:800; letter-spacing:.13em; }
+.choice-coaching strong { color:var(--cream); }
+@media (max-width:640px) { .choice-coaching { padding:.85rem; } }
