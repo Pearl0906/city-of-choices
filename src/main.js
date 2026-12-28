@@ -71,8 +71,10 @@ function stopVoiceInput() {
 }
 function chooseFromSpokenText(transcript) {
   const spoken = transcript.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
-  const buttons = [...($("choiceList")?.querySelectorAll(".choice-button") || [])];
-  if (!buttons.length || chosen) return false;
+  const dialogOpen = $("dialogOverlay") && !$("dialogOverlay").classList.contains("hidden");
+  let buttons = [...($("choiceList")?.querySelectorAll(".choice-button") || [])];
+  if (!buttons.length) buttons = [...document.querySelectorAll("#stageContent .puzzle-option[data-answer]")];
+  if (!buttons.length || (dialogOpen && chosen)) return false;
   const letterMatch = spoken.match(/\b(?:option\s*)?([abcd])\b/);
   const numberWords = { one: 0, first: 0, two: 1, second: 1, three: 2, third: 2, four: 3, fourth: 3 };
   let index = letterMatch ? letterMatch[1].charCodeAt(0) - 97 : null;
@@ -107,7 +109,15 @@ function startVoiceChoice() {
     updateSpeechSupportNote($("voiceStatus").textContent);
     return;
   }
-  if (chosen) { $("voiceStatus").textContent = "Your response is already recorded. Select Continue to move on."; return; }
+  const dialogOpen = $("dialogOverlay") && !$("dialogOverlay").classList.contains("hidden");
+  const hasStageAnswers = document.querySelectorAll("#stageContent .puzzle-option[data-answer]").length > 0;
+  if (!dialogOpen && !hasStageAnswers) {
+    const stageStatus = document.getElementById("stageVoiceStatus");
+    if (stageStatus) stageStatus.textContent = "Voice answers are currently supported in the workplace dialogue and Emotion Lab quiz. Use the on-screen controls for matching and Pingo.";
+    else $("voiceStatus").textContent = "Your response is already recorded. Select Continue to move on.";
+    return;
+  }
+  if (dialogOpen && chosen) { $("voiceStatus").textContent = "Your response is already recorded. Select Continue to move on."; return; }
   stopVoiceInput();
   speechRecognition = new Recognition();
   speechRecognition.lang = "en-ZA";
@@ -426,6 +436,26 @@ $("closeAccessibility").addEventListener("click", () => {
 }));
 $("readDialogButton").addEventListener("click", () => speakText(getCurrentDialogText(), true));
 $("speakChoiceButton").addEventListener("click", startVoiceChoice);
+document.addEventListener("click", (event) => {
+  if (event.target.closest("#stageReadAloud")) {
+    const area = $("stageContent");
+    if (area) {
+      const clone = area.cloneNode(true);
+      clone.querySelectorAll(".stage-voice-controls,button").forEach((node) => node.remove());
+      speakText(clone.innerText || clone.textContent, true);
+    }
+  }
+  if (event.target.closest("#stageSpeakChoice")) {
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const options = document.querySelectorAll("#stageContent .puzzle-option[data-answer]");
+    if (!options.length) {
+      const status = $("stageVoiceStatus");
+      if (status) status.textContent = "Voice answers are available for Emotion Lab quiz questions. Use the on-screen controls for matching and Pingo.";
+    } else {
+      startVoiceChoice();
+    }
+  }
+});
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !$("accessibilityPanel").classList.contains("hidden")) {
     $("accessibilityPanel").classList.add("hidden");
@@ -492,7 +522,7 @@ function renderStageIntro(stage) {
   document.getElementById("startStageGame").onclick = () => stage===1 ? renderPuzzle() : stage===2 ? renderMemorySetup() : renderPingo();
 }
 function stageHeader(title, extra="") {
-  return `<div class="stage-game-head"><div><p class="eyebrow">LEVEL 0${activeStage+1} · ${stageInfo[activeStage].name.toUpperCase()}</p><h2>${title}</h2></div><span class="stage-counter">${extra}</span></div>`;
+  return `<div class="stage-game-head"><div><p class="eyebrow">LEVEL 0${activeStage+1} · ${stageInfo[activeStage].name.toUpperCase()}</p><h2>${title}</h2></div><span class="stage-counter">${extra}</span></div><div class="stage-voice-controls"><button type="button" class="secondary-button" id="stageReadAloud">🔊 Read this screen aloud</button><button type="button" class="secondary-button" id="stageSpeakChoice">🎙 Speak an answer</button><span id="stageVoiceStatus" aria-live="polite"></span></div>`;
 }
 const puzzles = [
  {q:"A teammate replies sharply when you ask about a delay. What is the most emotionally intelligent first step?",opts:["Tell them to calm down","Notice your own reaction and ask what is happening","Assume they are being disrespectful","Complain to the team lead immediately"],a:1,why:"Notice your own reaction first, then ask a curious, non-accusatory question. A sharp reply may signal stress, but it does not tell you the whole story."},
