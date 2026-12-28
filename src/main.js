@@ -95,10 +95,16 @@ function chooseFromSpokenText(transcript) {
   if (index !== null && buttons[index] && !buttons[index].disabled) {
     voiceResponseRequested = true;
     buttons[index].click();
-    $("voiceStatus").textContent = "Selected option " + String.fromCharCode(65 + index) + " from your speech.";
+    const status = dialogOpen ? $("voiceStatus") : $("stageVoiceStatus");
+    if (status) status.textContent = "Selected option " + String.fromCharCode(65 + index) + " from your speech.";
+    if (!dialogOpen) {
+      const feedback = $("puzzleFeedback");
+      if (feedback && !feedback.classList.contains("hidden")) speakText(feedback.innerText, true);
+    }
     return true;
   }
-  $("voiceStatus").textContent = "I heard: “" + transcript + "”. Please say “Option A”, “Option B”, “Option C”, or “Option D”, or select a response on screen.";
+  const status = dialogOpen ? $("voiceStatus") : $("stageVoiceStatus");
+  if (status) status.textContent = "I heard: “" + transcript + "”. Please say “Option A”, “Option B”, “Option C”, or “Option D”, or select a response on screen.";
   speakText("I heard you. Please say option A, B, C, or D, or select a response on screen.", true);
   return false;
 }
