@@ -93,6 +93,15 @@
       <div class="dialog-person"><div id="npcAvatar" class="npc-avatar">M</div><div><strong id="npcName">Maya Chen</strong><small id="npcRole">Team Lead</small></div><span class="dialog-location" id="dialogLocation">OFFICE</span></div>
       <h2 id="dialogTitle">The Monday Morning Crunch</h2>
       <p id="dialogStory" class="dialog-story"></p>
+      <div id="aiCharacterReply" class="ai-character-reply hidden" aria-live="polite"></div>
+      <div class="character-chat">
+        <label for="characterMessage">Talk to the character</label>
+        <textarea id="characterMessage" rows="2" placeholder="Type what you would say in this situation…"></textarea>
+        <div class="character-chat-actions">
+          <button id="talkToCharacterButton" class="secondary-button" type="button">🎙 Talk naturally</button>
+          <button id="sendCharacterMessage" class="secondary-button" type="button">Send to character ↗</button>
+        </div>
+      </div>
       <div id="choiceList" class="choice-list"></div>
       <div id="feedbackPanel" class="feedback-panel hidden">
         <div class="feedback-icon">↗</div><div><span class="eyebrow">CHOICE CONSEQUENCE</span><p id="feedbackText"></p><div id="skillImpact" class="skill-impact"></div></div>
