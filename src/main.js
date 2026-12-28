@@ -258,17 +258,39 @@ function startVoiceChoice() {
   stopVoiceInput();
   speechRecognition = new Recognition();
   speechRecognition.lang = "en-ZA";
-  speechRecognition.interimResults = false;
+  speechRecognition.interimResults = true;
   speechRecognition.maxAlternatives = 1;
+  let choiceTranscriptHandled = false;
   speechRecognition.onstart = () => {
     button?.classList.add("is-listening");
-    if (status) status.textContent = "Listening… say “Option A”, “Option B”, “Option C”, or “Option D”.";
+    if (status) status.textContent = "Listening… say “Option A”, “Option B”, “Option C”, or “Option D” now.";
   };
-  speechRecognition.onresult = (event) => chooseFromSpokenText(event.results[0][0].transcript);
+  speechRecognition.onspeechstart = () => {
+    if (status) status.textContent = "I can hear you… say “Option A”, “Option B”, “Option C”, or “Option D”.";
+  };
+  speechRecognition.onresult = (event) => {
+    let interim = "";
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const transcript = event.results[i]?.[0]?.transcript?.trim() || "";
+      if (event.results[i].isFinal && transcript && !choiceTranscriptHandled) {
+        choiceTranscriptHandled = true;
+        chooseFromSpokenText(transcript);
+        return;
+      }
+      if (!event.results[i].isFinal) interim += transcript + " ";
+    }
+    if (interim.trim() && status) status.textContent = "I heard: “" + interim.trim() + "”. Keep going…";
+  };
   speechRecognition.onerror = (event) => {
-    if (status) status.textContent = event.error === "not-allowed"
-      ? "Microphone permission was denied. Allow microphone access in browser settings, or use the on-screen choices."
-      : "Voice input stopped (" + event.error + "). You can try again or use the on-screen choices.";
+    const messages = {
+      "not-allowed": "Microphone permission is blocked. In Chrome, open the site controls beside the address bar, set Microphone to Allow, and try again.",
+      "service-not-allowed": "The browser's speech service is blocked. Check Chrome microphone permission and try again.",
+      "no-speech": "No speech was detected. Click the microphone again, wait for “Listening…”, then say “Option A” clearly. If it repeats, check Windows Settings → System → Sound → Input and Chrome site microphone permission.",
+      "audio-capture": "No microphone audio is available. Check Windows Settings → System → Sound → Input and select your working microphone.",
+      "network": "The browser could not reach its speech-recognition service. Check your internet connection and try again.",
+      "aborted": "Voice listening was stopped. Click the microphone to try again."
+    };
+    if (status) status.textContent = messages[event.error] || "Voice input error (" + event.error + "). You can use the on-screen choices instead.";
   };
   speechRecognition.onend = () => {
     $("speakChoiceButton")?.classList.remove("is-listening");
