@@ -231,3 +231,50 @@ kbd { font: 700 9px var(--font); color: var(--cyan); border: 1px solid rgba(113,
 .detail-close:hover { color:var(--coral); border-color:var(--coral); }
 .player-card[role="button"] { cursor:pointer; border-radius:12px; transition:background .16s,outline-color .16s; }
 .player-card[role="button"]:hover,.player-card[role="button"]:focus-visible { background:rgba(113,213,212,.06); outline:1px solid rgba(113,213,212,.25); outline-offset:5px; }
+
+
+/* Accessibility and alternative learning controls */
+.accessibility-trigger { white-space:nowrap; display:flex; align-items:center; gap:6px; }
+.accessibility-trigger span { font-size:10px; }
+.accessibility-panel { position:fixed; z-index:60; top:78px; right:24px; width:min(390px,calc(100vw - 24px)); max-height:calc(100vh - 96px); overflow:auto; padding:21px; background:#172630; color:#f6f4ef; border:1px solid rgba(113,213,212,.35); border-radius:15px; box-shadow:0 24px 80px #0009; }
+.accessibility-panel-head { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
+.accessibility-panel-head h2 { margin:7px 0 0; font:600 20px var(--display); letter-spacing:-.04em; }
+.accessibility-intro { color:#b5c4ca; font-size:12px; line-height:1.65; margin:12px 0 17px; }
+.accessibility-option { display:flex; align-items:center; justify-content:space-between; gap:15px; padding:13px 0; border-top:1px solid rgba(255,255,255,.09); cursor:pointer; }
+.accessibility-option span { display:block; min-width:0; }
+.accessibility-option b { display:block; font-size:12px; color:#f5f5ef; }
+.accessibility-option small { display:block; margin-top:4px; color:#a8b9c1; font-size:10px; line-height:1.5; }
+.accessibility-option input { flex:0 0 20px; width:20px; height:20px; accent-color:#71d5d4; cursor:pointer; }
+.accessibility-note { margin:13px 0 0; padding:10px 11px; border-radius:8px; background:rgba(113,213,212,.08); color:#a9d6d3; font-size:10px; line-height:1.6; }
+.voice-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
+.voice-actions .secondary-button { padding:10px 12px; font-size:10px; border-color:#c7d2cc; }
+.voice-actions .is-listening { background:#f8d6cc; border-color:#d76550; color:#6e2d22; animation:voicePulse 1.1s ease-in-out infinite; }
+.voice-status { min-height:1em; margin:8px 0 0; color:#52716e; font-size:11px; line-height:1.55; }
+@keyframes voicePulse { 50% { box-shadow:0 0 0 4px rgba(226,118,99,.16); } }
+body.dyslexia-friendly { --font: Verdana, Arial, sans-serif; --display: Verdana, Arial, sans-serif; }
+body.dyslexia-friendly .dialog-story,
+body.dyslexia-friendly .choice-button b,
+body.dyslexia-friendly .choice-button small,
+body.dyslexia-friendly .accessibility-intro { letter-spacing:.025em; word-spacing:.08em; line-height:1.9; }
+body.dyslexia-friendly .dialog-panel { background:#fff8e9; }
+body.dyslexia-friendly .choice-button { background:#fffdf6; border-color:#c9c9bd; }
+body.large-reading-text .dialog-story { font-size:16px; line-height:1.9; }
+body.large-reading-text .choice-button b { font-size:14px; line-height:1.6; }
+body.large-reading-text .choice-button small { font-size:12px; line-height:1.65; }
+body.large-reading-text .dialog-panel { font-size:1.08em; }
+body.focus-reading .start-art,
+body.focus-reading .bottom-note { display:none !important; }
+body.focus-reading .start-content { width:90%; }
+body.focus-reading .dialog-panel { width:min(720px,100%); }
+body.focus-reading .dialog-story { max-width:64ch; }
+body.reduce-motion *,
+body.reduce-motion *::before,
+body.reduce-motion *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; scroll-behavior:auto !important; transition-duration:.01ms !important; }
+.accessibility-panel button:focus-visible,
+.accessibility-option input:focus-visible,
+.voice-actions button:focus-visible { outline:3px solid #f1c96b; outline-offset:3px; }
+@media(max-width:600px) {
+  .accessibility-panel { top:70px; right:12px; padding:16px; }
+  .accessibility-trigger span { display:none; }
+  .voice-actions .secondary-button { flex:1 1 100%; }
+}
