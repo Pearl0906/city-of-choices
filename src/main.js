@@ -60,11 +60,11 @@ function escapeHtml(str) {
   return String(str).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 const skillDescriptions = {
-  "Communication": "Sharing information clearly, listening carefully, and choosing a respectful response. Practise by asking clarifying questions and confirming next steps.",
-  "Teamwork": "Working toward shared outcomes, including others, and agreeing on ownership. Practise by asking whose input is missing and making responsibilities clear.",
-  "Problem-Solving": "Defining the real problem, checking evidence, and comparing options before acting. Practise by identifying the cause before jumping to a solution.",
-  "Emotional Intelligence": "Recognising emotions in yourself and others, then responding thoughtfully. Practise by pausing under pressure and considering another person's perspective.",
-  "Time Management": "Prioritising work, estimating effort, and communicating deadline risks early. Practise by choosing the three most important outcomes for the day."
+  "Self-Awareness": "Notice and name your own emotions, triggers, assumptions, and impact. Practise by asking: what am I feeling, and what is this reaction telling me?",
+  "Self-Regulation": "Create space between a feeling and an action. Practise a short pause, steady breathing, and a response that serves the situation rather than the impulse.",
+  "Empathy": "Consider another person's feelings and context without assuming you know exactly what they think. Practise listening, checking your interpretation, and asking open questions.",
+  "Relationship Management": "Navigate disagreement, communicate needs respectfully, repair tension, and agree next steps. Practise describing impact without blame and listening to the response.",
+  "Emotional Resilience": "Recover from stress, setbacks, and feedback while staying open to learning. Practise separating one difficult moment from your overall worth and identifying a useful next step."
 };
 function skillInsight(name, value) {
   const band = value >= 70 ? "A current strength" : value >= 50 ? "Developing well" : "An opportunity to practise";
@@ -196,28 +196,28 @@ function buildReflection() {
   const positive = state.decisions.filter((d) => Object.values(d.effects || {}).some((v) => v > 0)).length;
   const challenges = state.decisions.filter((d) => Object.values(d.effects || {}).some((v) => v < 0));
   const daySummary = state.decisions.map((d) => d.choice).join(" ");
-  const teamworkLine = state.skills.Teamwork >= 55
+  const teamworkLine = state.skills.Empathy >= 55
     ? "You made space for other people to contribute and helped the team move forward."
     : "There were moments when shared ownership could have been stronger. Bringing people in earlier may help the whole team deliver.";
-  const communicationLine = state.skills.Communication >= 55
+  const communicationLine = state.skills.Relationship Management >= 55
     ? "Your choices showed that clear, respectful communication can protect trust even when the pressure rises."
     : "Some conversations could have been clearer or more curious. Try checking what the other person means before deciding how to respond.";
-  const timeLine = state.skills["Time Management"] >= 55
+  const timeLine = state.skills["Self-Regulation"] >= 55
     ? "You kept deadlines visible and made deliberate trade-offs instead of treating every task as equally urgent."
     : "Competing demands put pressure on your planning. Tomorrow, write down deadlines, estimate effort, and agree on what can move before work piles up.";
-  const problemLine = state.skills["Problem-Solving"] >= 55
+  const problemLine = state.skills["Emotional Resilience"] >= 55
     ? "You looked for practical next steps instead of getting stuck on the first obstacle."
     : "When plans shifted, pausing to identify the cause and compare two workable options could make your response more effective.";
-  const emotionalLine = state.skills["Emotional Intelligence"] >= 55
+  const emotionalLine = state.skills["Self-Awareness"] >= 55
     ? "You showed awareness of how pressure affects people and made room for a thoughtful response."
     : "Pressure sometimes narrowed your response. A short pause, a clarifying question, and a calm reply can help you stay in control without ignoring the issue.";
   const decisions = state.decisions.map((d) => `<div class="reflection-block"><h3><span>↗</span>${escapeHtml(d.title)}</h3><p><b>You chose:</b> ${escapeHtml(d.choice)}. ${escapeHtml(d.consequence)}</p></div>`).join("");
   const recommendation = {
-    "Time Management": "Before opening your inbox, list your three most important outcomes, block time for the hardest one, and tell your team early if a deadline is at risk.",
-    "Teamwork": "Agree on owners and check-in times together. Ask whose input is missing before locking in a plan.",
-    "Communication": "Use a simple pattern: describe what happened, explain the impact, then ask a clear question or propose a next step.",
-    "Emotional Intelligence": "When you feel defensive, pause for one breath, name the concern, and respond to the feedback rather than the feeling it triggered.",
-    "Problem-Solving": "Define the problem, separate facts from assumptions, compare at least two options, then communicate your chosen fallback."
+    "Self-Regulation": "Before opening your inbox, list your three most important outcomes, block time for the hardest one, and tell your team early if a deadline is at risk.",
+    "Empathy": "Agree on owners and check-in times together. Ask whose input is missing before locking in a plan.",
+    "Relationship Management": "Use a simple pattern: describe what happened, explain the impact, then ask a clear question or propose a next step.",
+    "Self-Awareness": "When you feel defensive, pause for one breath, name the concern, and respond to the feedback rather than the feeling it triggered.",
+    "Emotional Resilience": "Define the problem, separate facts from assumptions, compare at least two options, then communicate your chosen fallback."
   }[growth];
   return { strong, growth, positive, challenges, decisions, recommendation, teamworkLine, communicationLine, timeLine, problemLine, emotionalLine, daySummary };
 }
@@ -231,11 +231,11 @@ function showReflection() {
     <div class="reflection-block"><h3><span>⌁</span>Your growth edge: ${r.growth}</h3><p>Your current score is ${Math.round(state.skills[r.growth])}/100. This is the skill with the most room to grow in this playthrough. It is not a fixed label—it is a useful place to start tomorrow.</p></div>`;
   renderSkills($("finalSkillList"), true);
   const badges = [];
-  if (state.skills.Teamwork >= 55) badges.push(["♧","Team Builder"]);
-  if (state.skills["Problem-Solving"] >= 55) badges.push(["⌘","Calm in the Chaos"]);
-  if (state.skills.Communication >= 55) badges.push(["↗","Clear Signal"]);
-  if (state.skills["Time Management"] >= 55) badges.push(["◷","Deadline Navigator"]);
-  if (state.skills["Emotional Intelligence"] >= 55) badges.push(["♡","Steady Under Pressure"]);
+  if (state.skills.Empathy >= 55) badges.push(["♧","Team Builder"]);
+  if (state.skills["Emotional Resilience"] >= 55) badges.push(["⌘","Calm in the Chaos"]);
+  if (state.skills.Relationship Management >= 55) badges.push(["↗","Clear Signal"]);
+  if (state.skills["Self-Regulation"] >= 55) badges.push(["◷","Deadline Navigator"]);
+  if (state.skills["Self-Awareness"] >= 55) badges.push(["♡","Steady Under Pressure"]);
   if (!badges.length) badges.push(["✦","Growth in Progress"]);
   $("badgeArea").innerHTML = badges.map(([icon,label]) => `<span class="badge"><span>${icon}</span>${label}</span>`).join("");
   $("tomorrowText").textContent = `Start with ${r.growth.toLowerCase()}: ${r.recommendation}`;
@@ -301,10 +301,10 @@ let activeStage = 1;
 let memoryCards = [], flippedCards = [], matchedPairs = 0, memoryLocked = true;
 let pingoBoard = [], pingoTurn = "player", pingoOver = false;
 const stageInfo = [
-  { name:"Trainee", subtitle:"A Day in the Life", skill:"Communication · Emotional intelligence · Teamwork · Problem-solving", purpose:"Practise everyday workplace judgement. Your choices shape relationships, deadlines, and the way your team experiences working with you." },
-  { name:"Young Professional", subtitle:"The Pattern Lab", skill:"Problem-solving · Attention to detail", purpose:"Break a complex pattern into clues, test a hypothesis, and explain your reasoning before committing to an answer." },
-  { name:"Team Leader", subtitle:"The Memory Room", skill:"Attention · Planning · Teamwork", purpose:"Notice details, hold information in mind, and use a calm, systematic strategy. Leaders make better decisions when they observe before acting." },
-  { name:"Pingo", subtitle:"Connect Four Challenge", skill:"Strategic thinking · Problem-solving · Emotional regulation", purpose:"Plan ahead, anticipate an opponent’s move, and adapt when the board changes. A leader considers both the immediate move and what follows." }
+  { name:"Trainee", subtitle:"A Day in the Life", skill:"Relationship Management · Emotional intelligence · Empathy · Problem-solving", purpose:"Practise everyday workplace judgement. Your choices shape relationships, deadlines, and the way your team experiences working with you." },
+  { name:"Young Professional", subtitle:"The Emotion Lab", skill:"Problem-solving · Attention to detail", purpose:"Read a workplace moment, separate facts from assumptions, and choose a response that reflects emotional awareness." },
+  { name:"Team Leader", subtitle:"Read the Room", skill:"Empathy · Observation · Emotional awareness", purpose:"Notice emotional cues and possible responses without assuming that one expression tells the whole story. Observe, then check your interpretation." },
+  { name:"Pingo", subtitle:"Pause Before You Play", skill:"Strategic thinking · Problem-solving · Emotional regulation", purpose:"Practise patience and adaptability. Winning is not an EI score; notice frustration, pause, and recover thoughtfully when the board changes." }
 ];
 function addLevelProgressButton() {
   const actions = document.querySelector(".report-actions");
@@ -347,18 +347,18 @@ function stageHeader(title, extra="") {
   return `<div class="stage-game-head"><div><p class="eyebrow">LEVEL 0${activeStage+1} · ${stageInfo[activeStage].name.toUpperCase()}</p><h2>${title}</h2></div><span class="stage-counter">${extra}</span></div>`;
 }
 const puzzles = [
- {q:"A team completes 2, 4, 8, 16 tasks across four sprints. If the pattern continues, how many tasks in sprint five?",opts:["20","24","30","32"],a:3,why:"Each sprint doubles the previous result: 2 → 4 → 8 → 16 → 32."},
- {q:"Three reports take 6 minutes to review. At the same rate, how long for 8 reports?",opts:["12 minutes","16 minutes","18 minutes","24 minutes"],a:1,why:"Each report takes 2 minutes, so 8 reports take 16 minutes."},
- {q:"You discover a dashboard total differs from the source file. What should you do first?",opts:["Publish and explain later","Change the source total","Trace the data and compare definitions","Delete the dashboard"],a:2,why:"Validate the source and definitions first; changing a number without evidence hides the cause."},
- {q:"A, C, F, J, O, __. Which letter comes next?",opts:["S","T","U","V"],a:2,why:"The gaps grow by one: +2, +3, +4, +5, then +6. O + 6 = U."},
- {q:"Two tasks are urgent, but one blocks three colleagues. What is the strongest first step?",opts:["Do the easiest task","Clarify impact and dependencies, then agree priorities","Work on both at once","Wait for someone to notice"],a:1,why:"Understand dependencies and communicate priorities before committing effort."}
+ {q:"A teammate replies sharply when you ask about a delay. What is the most emotionally intelligent first step?",opts:["Tell them to calm down","Notice your own reaction and ask what is happening","Assume they are being disrespectful","Complain to the team lead immediately"],a:1,why:"Notice your own reaction first, then ask a curious, non-accusatory question. A sharp reply may signal stress, but it does not tell you the whole story."},
+ {q:"You feel embarrassed after a manager points out a mistake. Which response shows self-regulation?",opts:["Explain why it was not your fault","Stay silent and avoid the manager","Take a breath, listen, and ask what to correct first","Promise it will never happen again"],a:2,why:"A brief pause helps you respond rather than react. Listening and clarifying the next step turns discomfort into useful action."},
+ {q:"Two colleagues disagree and both say they are not being heard. What would show empathy?",opts:["Choose the person you agree with","Ask each person to explain their concern and reflect back what you heard","Tell them to stop taking it personally","Leave them to sort it out"],a:1,why:"Reflective listening helps people feel understood without requiring you to agree with either position."},
+ {q:"A colleague misses a deadline. You do not know why. Which statement separates facts from assumptions?",opts:["You clearly do not care about this project","You missed the agreed deadline; is something blocking the work?","You always leave things to the last minute","I knew I could not rely on you"],a:1,why:"Describe the observable event and ask an open question. Avoid turning one event into a judgement about someone's character."},
+ {q:"You receive feedback that feels unfair. What is the most resilient response?",opts:["Reject it immediately","Accept every word as completely true","Ask for a specific example, consider it, and decide what you can learn","Avoid future feedback conversations"],a:2,why:"Resilience is not agreeing with everything. It means staying open long enough to understand the feedback, test it, and choose a constructive next step."}
 ];
 function renderPuzzle() {
   let index=0, score=0;
   const draw=()=>{
-    if(index>=puzzles.length){finishStage(`Puzzle complete: ${score}/${puzzles.length}`,`You practised structured reasoning and evidence-led decisions. ${score>=4?"Excellent pattern recognition.":"Review the explanations and try another round to strengthen your approach."}`);return;}
+    if(index>=puzzles.length){finishStage(`Puzzle complete: ${score}/${puzzles.length}`,`You practised noticing emotional cues, checking assumptions, and choosing a thoughtful response. ${score>=4?"Strong emotional awareness.":"Review the explanations and try another round to strengthen your approach."}`);return;}
     const p=puzzles[index];
-    $("stageContent").innerHTML=stageHeader("The Pattern Lab",`Question ${index+1} of ${puzzles.length}`)+`<div class="puzzle-card"><p class="puzzle-question">${p.q}</p><div class="puzzle-options">${p.opts.map((o,i)=>`<button class="puzzle-option" data-answer="${i}">${String.fromCharCode(65+i)}. ${o}</button>`).join("")}</div><div id="puzzleFeedback" class="puzzle-feedback hidden"></div><button id="puzzleNext" class="primary-button hidden">Next question →</button></div>`;
+    $("stageContent").innerHTML=stageHeader("The Emotion Lab",`Question ${index+1} of ${puzzles.length}`)+`<div class="puzzle-card"><p class="puzzle-question">${p.q}</p><div class="puzzle-options">${p.opts.map((o,i)=>`<button class="puzzle-option" data-answer="${i}">${String.fromCharCode(65+i)}. ${o}</button>`).join("")}</div><div id="puzzleFeedback" class="puzzle-feedback hidden"></div><button id="puzzleNext" class="primary-button hidden">Next question →</button></div>`;
     document.querySelectorAll(".puzzle-option").forEach(b=>b.onclick=()=>{
       if(document.querySelector(".puzzle-option:disabled"))return;
       const correct=Number(b.dataset.answer)===p.a;if(correct)score++;
@@ -369,20 +369,20 @@ function renderPuzzle() {
     document.getElementById("puzzleNext").onclick=()=>{index++;draw();};
   }; draw();
 }
-const objectPool = ["🍎","🚲","📚","☕","🌻","🎧","🧭","🪴","⌚","🧩","💡","✉️","🎒","🪙","🖊️","🕶️","🔑","📷","🧸","🍋","⚽","🎈","🪁","🧤","🌙"];
+const objectPool = ["😟","😤","😌","🥹","😳","🤔","😊","😔","😬","😮","😕","😎","🙁","😠","😶","🥰","😥","😇","😣","🙂","😨","😴","😏","😭","🤗"];
 function renderMemorySetup() {
-  $("stageContent").innerHTML=stageHeader("The Memory Room","Choose your challenge")+`<div class="puzzle-card"><p class="puzzle-question">How many matching pairs would you like to practise?</p><div class="pair-picker">${[6,8,10,12,15,20,25].map(n=>`<button class="puzzle-option" data-pairs="${n}">${n} pairs <small>· ${n*2} cards</small></button>`).join("")}</div><p class="stage-foot">More pairs increase the challenge. Choose a level that feels useful.</p></div>`;
+  $("stageContent").innerHTML=stageHeader("Read the Room","Choose your emotional-cue challenge")+`<div class="puzzle-card"><p class="puzzle-question">How many emotional-cue pairs would you like to practise?</p><div class="pair-picker">${[6,8,10,12,15,20,25].map(n=>`<button class="puzzle-option" data-pairs="${n}">${n} pairs <small>· ${n*2} cards</small></button>`).join("")}</div><p class="stage-foot">More pairs increase the challenge. The aim is careful observation, not guessing how someone feels.</p></div>`;
   document.querySelectorAll("[data-pairs]").forEach(b=>b.onclick=()=>startMemory(Number(b.dataset.pairs)));
 }
 function startMemory(pairs) {
   const chosenObjects=[...objectPool].sort(()=>Math.random()-.5).slice(0,pairs);
   memoryCards=[...chosenObjects,...chosenObjects].map((emoji,i)=>({id:i,emoji,matched:false,up:true})).sort(()=>Math.random()-.5);
   flippedCards=[];matchedPairs=0;memoryLocked=true;
-  drawMemory(`Memorise the objects — 5 seconds`);
-  let count=5;const tick=()=>{if(!$("stageOverlay")||$("stageOverlay").classList.contains("hidden"))return;count--;if(count>0){const c=document.getElementById("memoryCountdown");if(c)c.textContent=`Cards flip in ${count}…`;setTimeout(tick,1000);}else{memoryCards.forEach(c=>c.up=false);memoryLocked=false;drawMemory("Find the matching pairs");}};setTimeout(tick,1000);
+  drawMemory(`Observe the emotional cues — 5 seconds`);
+  let count=5;const tick=()=>{if(!$("stageOverlay")||$("stageOverlay").classList.contains("hidden"))return;count--;if(count>0){const c=document.getElementById("memoryCountdown");if(c)c.textContent=`Cards flip in ${count}…`;setTimeout(tick,1000);}else{memoryCards.forEach(c=>c.up=false);memoryLocked=false;drawMemory("Match the emotional cues");}};setTimeout(tick,1000);
 }
 function drawMemory(status) {
-  $("stageContent").innerHTML=stageHeader("The Memory Room",`${matchedPairs}/${memoryCards.length/2} pairs`)+`<p id="memoryCountdown" class="memory-status">${status}</p><div class="memory-grid" style="--memory-cols:${memoryCards.length>32?10:memoryCards.length>20?8:memoryCards.length>12?6:4}">${memoryCards.map(c=>`<button class="memory-card ${c.up||c.matched?"face-up":""} ${c.matched?"matched":""}" data-card="${c.id}" ${c.matched?"disabled":""}>${c.up||c.matched?c.emoji:"?"}</button>`).join("")}</div><p class="stage-foot">Pairs matched: ${matchedPairs} · Keep a steady pace and use the positions you remember.</p>`;
+  $("stageContent").innerHTML=stageHeader("Read the Room",`${matchedPairs}/${memoryCards.length/2} pairs`)+`<p id="memoryCountdown" class="memory-status">${status}</p><div class="memory-grid" style="--memory-cols:${memoryCards.length>32?10:memoryCards.length>20?8:memoryCards.length>12?6:4}">${memoryCards.map(c=>`<button class="memory-card ${c.up||c.matched?"face-up":""} ${c.matched?"matched":""}" data-card="${c.id}" ${c.matched?"disabled":""}>${c.up||c.matched?c.emoji:"?"}</button>`).join("")}</div><p class="stage-foot">Pairs matched: ${matchedPairs} · Use the positions you remember, and treat each cue as a possibility rather than a certainty.</p>`;
   document.querySelectorAll("[data-card]").forEach(b=>b.onclick=()=>flipMemory(Number(b.dataset.card)));
 }
 function flipMemory(id) {
@@ -404,7 +404,7 @@ function renderPingo() {
   pingoBoard=Array.from({length:6},()=>Array(7).fill(0));pingoTurn="player";pingoOver=false;drawPingo("Your move — red");
 }
 function drawPingo(status) {
-  $("stageContent").innerHTML=stageHeader("Pingo · Connect Four",pingoTurn==="player"?"RED · YOUR TURN":"YELLOW · MACHINE")+`<p class="memory-status">${status}</p><div class="pingo-board">${Array.from({length:7},(_,c)=>`<button class="pingo-drop" data-col="${c}" ${pingoOver||pingoTurn!=="player"?"disabled":""}>↓</button>`).join("")}${pingoBoard.map(row=>row.map(v=>`<div class="pingo-cell"><span class="pingo-ball ${v===1?"red":v===2?"yellow":""}"></span></div>`).join("")).join("")}</div><div class="pingo-legend"><span>🔴 You</span><span>🟡 Machine</span></div><button id="pingoReset" class="secondary-button">Restart match ↻</button>`;
+  $("stageContent").innerHTML=stageHeader("Pause Before You Play · Pingo",pingoTurn==="player"?"RED · YOUR TURN":"YELLOW · MACHINE")+`<p class="memory-status">${status}</p><div class="pingo-board">${Array.from({length:7},(_,c)=>`<button class="pingo-drop" data-col="${c}" ${pingoOver||pingoTurn!=="player"?"disabled":""}>↓</button>`).join("")}${pingoBoard.map(row=>row.map(v=>`<div class="pingo-cell"><span class="pingo-ball ${v===1?"red":v===2?"yellow":""}"></span></div>`).join("")).join("")}</div><div class="pingo-legend"><span>🔴 You</span><span>🟡 Machine</span></div><button id="pingoReset" class="secondary-button">Restart match ↻</button>`;
   document.querySelectorAll("[data-col]").forEach(b=>b.onclick=()=>pingoMove(Number(b.dataset.col),1));
   document.getElementById("pingoReset").onclick=renderPingo;
 }
@@ -420,26 +420,26 @@ function pingoWinningCol(player) {
 function pingoMove(col,player) {
  if(pingoOver||pingoTurn!=="player"||pingoBoard[0][col])return;
  pingoDrop(pingoBoard,col,1);
- if(pingoWinner(pingoBoard,1)){pingoOver=true;drawPingo("You connected four! Red wins.");setTimeout(()=>finishStage("You beat the machine!", "You planned a successful line and converted it into a win. Keep anticipating the response after each move."),650);return;}
- if(pingoBoard[0].every(Boolean)){pingoOver=true;drawPingo("A draw — the board is full.");setTimeout(()=>finishStage("A strategic draw", "Neither side connected four. A draw can still show patient defence and careful planning."),650);return;}
+ if(pingoWinner(pingoBoard,1)){pingoOver=true;drawPingo("You connected four! Red wins.");setTimeout(()=>finishStage("You beat the machine!", "You found a winning line. Notice how you handled anticipation and pressure; the win itself is not a measure of emotional intelligence."),650);return;}
+ if(pingoBoard[0].every(Boolean)){pingoOver=true;drawPingo("A draw — the board is full.");setTimeout(()=>finishStage("A strategic draw", "Neither side connected four. Notice whether you stayed patient and adapted when your first plan did not work."),650);return;}
  pingoTurn="machine";drawPingo("Machine is thinking…");
  setTimeout(()=>{
   let c=pingoWinningCol(2);if(c<0)c=pingoWinningCol(1);
   if(c<0){const valid=[3,2,4,1,5,0,6].filter(x=>!pingoBoard[0][x]);c=valid[Math.floor(Math.random()*valid.length)];}
   pingoDrop(pingoBoard,c,2);
-  if(pingoWinner(pingoBoard,2)){pingoOver=true;drawPingo("Machine connected four. Review the threats, then continue.");setTimeout(()=>finishStage("The machine won this round", "The machine found a line before you did. Strategic growth comes from reviewing the open threats and noticing which move could have changed the outcome."),650);return;}
+  if(pingoWinner(pingoBoard,2)){pingoOver=true;drawPingo("Machine connected four. Review the threats, then continue.");setTimeout(()=>finishStage("The machine won this round", "The machine found a line first. A setback is a chance to practise frustration tolerance: pause, review what happened, and choose one thing to try differently."),650);return;}
   if(pingoBoard[0].every(Boolean)){pingoOver=true;drawPingo("A draw — the board is full.");return;}
-  pingoTurn="player";drawPingo("Your move — look for a win and block yellow.");
+  pingoTurn="player";drawPingo("Your move — pause, scan the board, and choose deliberately.");
  },500);
 }
 function finishStage(title, detail) {
   const earned=activeStage===1?25:activeStage===2?35:40;
   state.xp+=earned;
-  const skill=activeStage===1?"Problem-Solving":activeStage===2?"Teamwork":"Problem-Solving";
+  const skill=activeStage===1?"Emotional Resilience":activeStage===2?"Empathy":"Emotional Resilience";
   state.skills[skill]=clamp(state.skills[skill]+8);
   addLog(stageInfo[activeStage].name,title);
   unlockedStage=Math.max(unlockedStage,activeStage+1);
-  $("stageContent").innerHTML=`<div class="stage-complete"><div class="complete-mark">✦</div><p class="eyebrow accent">CHALLENGE COMPLETE</p><h1>${title}</h1><p>${detail}</p><div class="stage-skill"><b>SKILL REFLECTION</b><span>+${earned} XP · ${skill} +8</span></div><div class="stage-instructions"><h3>Take this into work</h3><p>${activeStage===1?"Pause, identify the pattern or root cause, then check your conclusion against the evidence.":activeStage===2?"Observe before reacting. Use a consistent strategy and share useful information with the people around you.":"Consider your next move and the response it may create. Calmly adapt rather than committing to the first plan."}</p></div><button id="stageContinue" class="primary-button">${activeStage<3?"Continue to Level "+(activeStage+2):"Complete journey ✓"} <span>→</span></button><button id="stageExit" class="secondary-button">Return to reflection</button></div>`;
+  $("stageContent").innerHTML=`<div class="stage-complete"><div class="complete-mark">✦</div><p class="eyebrow accent">CHALLENGE COMPLETE</p><h1>${title}</h1><p>${detail}</p><div class="stage-skill"><b>SKILL REFLECTION</b><span>+${earned} XP · ${skill} +8</span></div><div class="stage-instructions"><h3>Take this into work</h3><p>${activeStage===1?"Pause, name the feeling, separate facts from assumptions, and choose a response aligned with your values.":activeStage===2?"Observe before interpreting. In real conversations, ask rather than assume what another person feels.":"Notice frustration or urgency, pause before acting, and adapt when a plan does not work."}</p></div><button id="stageContinue" class="primary-button">${activeStage<3?"Continue to Level "+(activeStage+2):"Complete journey ✓"} <span>→</span></button><button id="stageExit" class="secondary-button">Return to reflection</button></div>`;
   updateDashboard();
   document.getElementById("stageContinue").onclick=()=>{
     if(activeStage<3){openStage(activeStage+1);}else{ $("stageOverlay").classList.add("hidden"); showFinalJourney(); }
