@@ -736,7 +736,7 @@ window.addEventListener("keydown", (event) => {
 let unlockedStage = 1;
 let activeStage = 1;
 let memoryCards = [], flippedCards = [], matchedPairs = 0, memoryLocked = true;
-let pingoBoard = [], pingoTurn = "player", pingoOver = false;
+let pingoBoard = [], pingoTurn = "player", pingoOver = false, pingoDifficulty = "medium";
 const stageInfo = [
   { name:"Trainee", subtitle:"The EI Workday", skill:"Self-awareness · Self-regulation · Empathy · Relationship management · Resilience", purpose:"Explore how your emotions, assumptions, and responses affect trust, conflict, and collaboration across five connected workplace moments." },
   { name:"Young Professional", subtitle:"The Emotion Lab", skill:"Self-awareness · Self-regulation · Empathy · Resilience", purpose:"Practise noticing triggers, separating facts from assumptions, listening with curiosity, and responding constructively to feedback." },
@@ -843,12 +843,19 @@ function flipMemory(id) {
   }
 }
 function renderPingo() {
-  pingoBoard=Array.from({length:6},()=>Array(7).fill(0));pingoTurn="player";pingoOver=false;drawPingo("Your move — red");
+  $("stageContent").innerHTML=stageHeader("Pause Before You Play · Pingo","Choose difficulty")+`<div class="puzzle-card"><p class="puzzle-question">How challenging should the machine be?</p><div class="puzzle-options"><button class="puzzle-option" data-difficulty="easy"><b>Easy</b><br><small>Practise the basics</small></button><button class="puzzle-option" data-difficulty="medium"><b>Medium</b><br><small>Plans ahead and blocks threats</small></button><button class="puzzle-option" data-difficulty="hard"><b>Hard</b><br><small>Searches several moves ahead</small></button></div><p class="stage-foot">You play red. The machine plays yellow. You can change difficulty at any time by restarting.</p></div>`;
+  document.querySelectorAll("[data-difficulty]").forEach(b=>b.onclick=()=>startPingoMatch(b.dataset.difficulty));
+}
+function startPingoMatch(difficulty=pingoDifficulty) {
+  pingoDifficulty=difficulty;
+  pingoBoard=Array.from({length:6},()=>Array(7).fill(0));pingoTurn="player";pingoOver=false;
+  drawPingo("Your move — red. Difficulty: "+pingoDifficulty[0].toUpperCase()+pingoDifficulty.slice(1)+".");
 }
 function drawPingo(status) {
-  $("stageContent").innerHTML=stageHeader("Pause Before You Play · Pingo",pingoTurn==="player"?"RED · YOUR TURN":"YELLOW · MACHINE")+`<p class="memory-status">${status}</p><div class="pingo-board">${Array.from({length:7},(_,c)=>`<button class="pingo-drop" data-col="${c}" ${pingoOver||pingoTurn!=="player"?"disabled":""}>↓</button>`).join("")}${pingoBoard.map(row=>row.map(v=>`<div class="pingo-cell"><span class="pingo-ball ${v===1?"red":v===2?"yellow":""}"></span></div>`).join("")).join("")}</div><div class="pingo-legend"><span>🔴 You</span><span>🟡 Machine</span></div><button id="pingoReset" class="secondary-button">Restart match ↻</button>`;
+  $("stageContent").innerHTML=stageHeader("Pause Before You Play · Pingo",pingoTurn==="player"?"RED · YOUR TURN":"YELLOW · MACHINE")+`<p class="memory-status">${status}</p><p class="stage-foot">Difficulty: <b>${pingoDifficulty[0].toUpperCase()+pingoDifficulty.slice(1)}</b></p><div class="pingo-board">${Array.from({length:7},(_,c)=>`<button class="pingo-drop" data-col="${c}" ${pingoOver||pingoTurn!=="player"?"disabled":""}>↓</button>`).join("")}${pingoBoard.map(row=>row.map(v=>`<div class="pingo-cell"><span class="pingo-ball ${v===1?"red":v===2?"yellow":""}"></span></div>`).join("")).join("")}</div><div class="pingo-legend"><span>🔴 You</span><span>🟡 Machine</span></div><button id="pingoReset" class="secondary-button">Restart match ↻</button><button id="pingoChangeDifficulty" class="secondary-button">Change difficulty</button>`;
   document.querySelectorAll("[data-col]").forEach(b=>b.onclick=()=>pingoMove(Number(b.dataset.col),1));
-  document.getElementById("pingoReset").onclick=renderPingo;
+  document.getElementById("pingoReset").onclick=()=>startPingoMatch(pingoDifficulty);
+  document.getElementById("pingoChangeDifficulty").onclick=renderPingo;
 }
 function pingoDrop(board,col,player) { for(let r=5;r>=0;r--)if(!board[r][col]){board[r][col]=player;return r;}return -1; }
 function pingoWinner(board,player) {
@@ -856,8 +863,66 @@ function pingoWinner(board,player) {
   for(const [dr,dc] of [[0,1],[1,0],[1,1],[1,-1]]){let ok=true;for(let k=1;k<4;k++){let rr=r+dr*k,cc=c+dc*k;if(rr<0||rr>=6||cc<0||cc>=7||board[rr][cc]!==player){ok=false;break;}}if(ok)return true;}
  }return false;
 }
-function pingoWinningCol(player) {
- for(let c=0;c<7;c++){if(pingoBoard[0][c])continue;const copy=pingoBoard.map(r=>r.slice());pingoDrop(copy,c,player);if(pingoWinner(copy,player))return c;}return -1;
+function pingoWinningCol(player, board=pingoBoard) {
+ for(let c=0;c<7;c++){if(board[0][c])continue;const copy=board.map(r=>r.slice());pingoDrop(copy,c,player);if(pingoWinner(copy,player))return c;}return -1;
+}
+const pingoColumnOrder = [3,2,4,1,5,0,6];
+function pingoValidCols(board) { return pingoColumnOrder.filter(c=>!board[0][c]); }
+function pingoEvaluate(board) {
+  let score=0;
+  for(let r=0;r<6;r++)if(board[r][3]===2)score+=4;else if(board[r][3]===1)score-=4;
+  const scoreWindow=(cells)=>{
+    const machine=cells.filter(v=>v===2).length, human=cells.filter(v=>v===1).length, empty=cells.filter(v=>v===0).length;
+    if(machine&&human)return 0;
+    if(machine===4)return 100000;
+    if(human===4)return -100000;
+    if(machine===3&&empty===1)return 120;
+    if(machine===2&&empty===2)return 18;
+    if(machine===1&&empty===3)return 3;
+    if(human===3&&empty===1)return -150;
+    if(human===2&&empty===2)return -20;
+    if(human===1&&empty===3)return -2;
+    return 0;
+  };
+  for(let r=0;r<6;r++)for(let c=0;c<7;c++){
+    if(c<=3)score+=scoreWindow([board[r][c],board[r][c+1],board[r][c+2],board[r][c+3]]);
+    if(r<=2)score+=scoreWindow([board[r][c],board[r+1][c],board[r+2][c],board[r+3][c]]);
+    if(r<=2&&c<=3)score+=scoreWindow([board[r][c],board[r+1][c+1],board[r+2][c+2],board[r+3][c+3]]);
+    if(r<=2&&c>=3)score+=scoreWindow([board[r][c],board[r+1][c-1],board[r+2][c-2],board[r+3][c-3]]);
+  }
+  return score;
+}
+function pingoMinimax(board,depth,alpha,beta,maximizing) {
+  if(pingoWinner(board,2))return {score:100000+depth};
+  if(pingoWinner(board,1))return {score:-100000-depth};
+  const valid=pingoValidCols(board);
+  if(depth===0||!valid.length)return {score:pingoEvaluate(board)};
+  let bestCol=valid[0];
+  if(maximizing){
+    let value=-Infinity;
+    for(const col of valid){const copy=board.map(row=>row.slice());pingoDrop(copy,col,2);const score=pingoMinimax(copy,depth-1,alpha,beta,false).score;if(score>value){value=score;bestCol=col;}alpha=Math.max(alpha,value);if(alpha>=beta)break;}
+    return {col:bestCol,score:value};
+  }
+  let value=Infinity;
+  for(const col of valid){const copy=board.map(row=>row.slice());pingoDrop(copy,col,1);const score=pingoMinimax(copy,depth-1,alpha,beta,true).score;if(score<value){value=score;bestCol=col;}beta=Math.min(beta,value);if(alpha>=beta)break;}
+  return {col:bestCol,score:value};
+}
+function pingoMachineMove() {
+  const valid=pingoValidCols(pingoBoard);
+  if(!valid.length)return -1;
+  const win=pingoWinningCol(2);if(win>=0)return win;
+  const block=pingoWinningCol(1);
+  if(pingoDifficulty==="easy"){
+    if(block>=0&&Math.random()<0.55)return block;
+    const casual=[3,2,4,1,5,0,6].filter(c=>!pingoBoard[0][c]);
+    return casual[Math.floor(Math.random()*casual.length)];
+  }
+  if(block>=0)return block;
+  if(pingoDifficulty==="medium"){
+    const scored=valid.map(col=>{const copy=pingoBoard.map(row=>row.slice());pingoDrop(copy,col,2);return {col,score:pingoEvaluate(copy)+(col===3?7:0)+(Math.random()*8)};}).sort((a,b)=>b.score-a.score);
+    return scored[0].col;
+  }
+  return pingoMinimax(pingoBoard,5,-Infinity,Infinity,true).col ?? valid[0];
 }
 function pingoMove(col,player) {
  if(pingoOver||pingoTurn!=="player"||pingoBoard[0][col])return;
@@ -866,8 +931,8 @@ function pingoMove(col,player) {
  if(pingoBoard[0].every(Boolean)){pingoOver=true;drawPingo("A draw — the board is full.");setTimeout(()=>finishStage("A strategic draw", "Neither side connected four. Notice whether you stayed patient and adapted when your first plan did not work."),650);return;}
  pingoTurn="machine";drawPingo("Machine is thinking…");
  setTimeout(()=>{
-  let c=pingoWinningCol(2);if(c<0)c=pingoWinningCol(1);
-  if(c<0){const valid=[3,2,4,1,5,0,6].filter(x=>!pingoBoard[0][x]);c=valid[Math.floor(Math.random()*valid.length)];}
+  const c=pingoMachineMove();
+  if(c<0){pingoOver=true;drawPingo("A draw — the board is full.");return;}
   pingoDrop(pingoBoard,c,2);
   if(pingoWinner(pingoBoard,2)){pingoOver=true;drawPingo("Machine connected four. Review the threats, then continue.");setTimeout(()=>finishStage("The machine won this round", "The machine found a line first. A setback is a chance to practise frustration tolerance: pause, review what happened, and choose one thing to try differently."),650);return;}
   if(pingoBoard[0].every(Boolean)){pingoOver=true;drawPingo("A draw — the board is full.");return;}
