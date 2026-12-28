@@ -3,7 +3,7 @@ import { missions, skillMeta } from "./story.js";
 
 const $ = (id) => document.getElementById(id);
 const skillNames = Object.keys(skillMeta);
-const initialSkills = () => Object.fromEntries(skillNames.map((s) => [s, 35]));
+const initialSkills = () => Object.fromEntries(skillNames.map((s) => [s, 50]));
 let state = {
   missionIndex: 0, xp: 0, skills: initialSkills(), log: [], decisions: [],
   relationships: { maya: 0, thabo: 0, lebo: 0, amara: 0 }, flags: {}, started: false
@@ -383,6 +383,18 @@ function addLog(title, detail) {
 }
 function renderSkills(container = $("skillList"), final = false) {
   container.innerHTML = "";
+  const hasEvidence = state.decisions.length > 0;
+  if (!hasEvidence && !final) {
+    const note = document.createElement("p");
+    note.className = "skills-unassessed";
+    note.textContent = "Not yet assessed";
+    container.appendChild(note);
+    const explanation = document.createElement("p");
+    explanation.className = "skills-assessment-note";
+    explanation.textContent = "Your practice indicators will appear after your first workplace decision.";
+    container.appendChild(explanation);
+    return;
+  }
   skillNames.forEach((name) => {
     const value = Math.round(state.skills[name]);
     const row = document.createElement("div");
@@ -393,10 +405,10 @@ function renderSkills(container = $("skillList"), final = false) {
       row.classList.add("skill-row-interactive");
       row.setAttribute("role", "button");
       row.setAttribute("tabindex", "0");
-      row.setAttribute("aria-label", `View ${name} skill insight, score ${value}`);
+      row.setAttribute("aria-label", `View ${name} practice indicator, score ${value}`);
       row.innerHTML = `<span class="skill-icon">${skillMeta[name].icon}</span><div class="skill-info"><strong>${name}</strong><div class="skill-meter"><span style="width:${value}%;background:${skillMeta[name].color}"></span></div></div><span class="skill-score">${value} <small>↗</small></span>`;
-      row.addEventListener("click", () => showDashboardDetail("SKILL INSIGHT", name, skillInsight(name, value)));
-      row.addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); showDashboardDetail("SKILL INSIGHT", name, skillInsight(name, value)); } });
+      row.addEventListener("click", () => showDashboardDetail("PRACTICE INDICATOR", name, skillInsight(name, value) + " This is a game-based learning indicator, not a validated psychological assessment."));
+      row.addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); showDashboardDetail("PRACTICE INDICATOR", name, skillInsight(name, value) + " This is a game-based learning indicator, not a validated psychological assessment."); } });
     }
     container.appendChild(row);
   });
@@ -653,7 +665,7 @@ function downloadReflection() {
     "DECISIONS",
     ...state.decisions.map((d, i) => `${i + 1}. ${d.title}\n   Choice: ${d.choice}\n   Consequence: ${d.consequence}`),
     "",
-    "SKILL PROFILE",
+    "SKILL PROFILE — GAME-BASED LEARNING INDICATORS, NOT A VALIDATED PSYCHOLOGICAL ASSESSMENT",
     ...skillNames.map((s) => `${s}: ${Math.round(state.skills[s])}/100`),
     "",
     `Strongest skill: ${r.strong}`,
@@ -673,7 +685,7 @@ if (playerCard) {
   playerCard.setAttribute("role", "button");
   playerCard.setAttribute("tabindex", "0");
   playerCard.setAttribute("aria-label", "View player dossier details");
-  const openDossier = () => showDashboardDetail("DAY 1 · PLAYER DOSSIER", "Your professional journey", `You have earned ${state.xp} XP and completed ${Math.min(state.missionIndex, 5)} of 5 workplace missions. Your skill scores update as you make decisions. Use the skill list to explore practical ways to build each capability.`);
+  const openDossier = () => showDashboardDetail("DAY 1 · PLAYER DOSSIER", "Your professional journey", `You have earned ${state.xp} XP and completed ${Math.min(state.missionIndex, 5)} of 5 workplace missions. Skill indicators remain unassessed until you make your first workplace decision, then update as you play. These are game-based learning indicators, not a validated psychological assessment.`);
   playerCard.addEventListener("click", openDossier);
   playerCard.addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openDossier(); } });
 }
